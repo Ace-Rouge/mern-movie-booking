@@ -16,7 +16,7 @@ export default function Login() {
     try {
       // Inside your handleSubmit try block:
       const response = await axios.post(
-        "https://mern-movie-booking-delta.vercel.app/api/auth/login",
+        "http://localhost:5000/api/auth/login",
         formData,
       );
       localStorage.setItem("token", response.data.token);

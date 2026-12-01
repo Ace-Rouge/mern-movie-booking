@@ -17,7 +17,7 @@ export default function MyTickets() {
 
       try {
         const response = await axios.get(
-          "https://mern-movie-booking-delta.vercel.app/api/bookings/my-tickets",
+          "http://localhost:5000/api/bookings/my-tickets",
           {
             headers: { Authorization: `Bearer ${token}` },
           },
@@ -53,7 +53,7 @@ export default function MyTickets() {
     try {
       const token = localStorage.getItem("token");
       await axios.delete(
-        `https://mern-movie-booking-delta.vercel.app/api/bookings/${bookingId}`,
+        `http://localhost:5000/api/bookings/${bookingId}`,
         {
           headers: { Authorization: `Bearer ${token}` },
         },
