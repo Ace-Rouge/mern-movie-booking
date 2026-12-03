@@ -46,18 +46,20 @@ export default function Login() {
             required
             className="p-3 rounded bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-red-500"
           />
-          <input
-            type="password"
-            name="password"
-            placeholder="Password"
-            onChange={handleChange}
-            required
+          <input 
+            type="password" name="password" placeholder="Password" 
+            onChange={handleChange} required
             className="p-3 rounded bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-red-500"
           />
-          <button
-            type="submit"
-            className="bg-red-600 text-white p-3 rounded font-bold hover:bg-red-700 transition"
-          >
+
+          {/* ADD THIS LINK */}
+          <div className="text-right">
+            <Link to="/forgot-password" className="text-sm text-red-400 hover:underline">
+              Forgot Password?
+            </Link>
+          </div>
+
+          <button type="submit" className="bg-red-600 text-white p-3 rounded font-bold hover:bg-red-700 transition">
             Log In
           </button>
         </form>

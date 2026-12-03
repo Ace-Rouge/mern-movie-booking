@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 
 export default function MyTickets() {
   const [tickets, setTickets] = useState([]);
@@ -59,12 +60,12 @@ export default function MyTickets() {
         },
       );
 
-      alert("Ticket cancelled successfully.");
+      toast.success("Ticket cancelled successfully.");
       // Remove the deleted ticket from the screen without needing to refresh the page
       setTickets(tickets.filter((ticket) => ticket._id !== bookingId));
     } catch (error) {
       console.error("Failed to cancel ticket:", error);
-      alert("Failed to cancel ticket. Please try again.");
+      toast.error("Failed to cancel ticket. Please try again.");
     }
   };
 

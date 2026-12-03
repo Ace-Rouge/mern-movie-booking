@@ -4,6 +4,8 @@ const userSchema = new mongoose.Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true }, // We will encrypt this later
+  resetOtp: { type: String },
+  resetOtpExpires: { type: Date },
   isAdmin: { type: Boolean, default: false } // Automatically makes new users standard users
 });
   

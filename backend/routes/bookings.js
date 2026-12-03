@@ -2,11 +2,13 @@ const express = require('express');
 const Booking = require('../models/Booking');
  const auth = require('../middleware/auth'); // Import your JWT auth middleware
  const SeatLock = require('../models/SeatLock');
+
+ const nodemailer = require('nodemailer');
+const User = require('../models/User');
+const Movie = require('../models/Movie');
 // const auth = require('./auth');
 
 const router = express.Router();
-
-// POST /api/bookings - Create a new booking (Protected by auth middleware)
 router.post('/', auth, async (req, res) => {
   try {
     const { movieId, showtime, seats, totalPrice } = req.body;
@@ -23,10 +25,60 @@ router.post('/', auth, async (req, res) => {
     });
 
     await newBooking.save();
+
+    // 1. Reply to the frontend IMMEDIATELY (no waiting for Gmail)
     res.status(201).json({ message: 'Booking successful!', booking: newBooking });
+
+    // 2. Send the confirmation email in the background
+    (async () => {
+      try {
+       const [user, movie] = await Promise.all([
+          User.findById(userId),
+          Movie.findById(movieId)
+        ]);
+
+        console.log("Attempting ticket email for user:", userId, "->", user?.email);
+
+        if (user?.email) {
+          const transporter = nodemailer.createTransport({
+            service: 'gmail',
+            auth: {
+              user: process.env.EMAIL_USER,
+              pass: process.env.EMAIL_PASS
+            }
+          });
+
+          const info = await transporter.sendMail({
+            from: `"CinePulse" <${process.env.EMAIL_USER}>`,
+            to: user.email,
+            subject: `CinePulse Ticket Confirmed: ${movie?.title || 'Your Movie'}`,
+            html: `
+              <div style="font-family: sans-serif; background: #0a0a0f; color: #f8fafc; padding: 24px; border-radius: 12px; max-width: 500px;">
+                <h2 style="color: #ff3366; margin-top: 0;">🎬 Booking Confirmed!</h2>
+                <p>Hi ${user.name || 'there'}, your seats are locked in.</p>
+                <hr style="border-color: #334155;" />
+                <p><strong>Movie:</strong> ${movie?.title || 'Movie'}</p>
+                <p><strong>Showtime:</strong> ${showtime}</p>
+                <p><strong>Seats:</strong> ${seats.join(', ')}</p>
+                <p><strong>Total Paid:</strong> ₹${totalPrice}</p>
+                <p style="font-size: 12px; color: #94a3b8; margin-top: 20px;">
+                  Booking ID: ${newBooking._id.toString().slice(-8).toUpperCase()}
+                </p>
+              </div>
+            `
+          });
+
+          console.log("✅ Ticket email delivered to:", info.accepted);
+        }
+      } catch (mailError) {
+        console.error("Background confirmation email failed:", mailError.message);
+      }
+    })();
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Failed to process booking' });
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Failed to process booking' });
+    }
   }
 });
 
