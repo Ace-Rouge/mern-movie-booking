@@ -3,12 +3,10 @@ const mongoose = require('mongoose');
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
-  password: { type: String, required: true }, // We will encrypt this later
-  isAdmin: { type: Boolean, default: false } // Automatically makes new users standard users
-});
-  
-//   role: { type: String, default: 'customer', enum: ['customer', 'admin'] } 
-// }, { timestamps: true }); // Automatically adds createdAt and updatedAt dates
-
+  password: { type: String, required: true },
+  isAdmin: { type: Boolean, default: false },
+  resetPasswordOtp: { type: String },
+  resetPasswordExpires: { type: Date }
+}, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);

@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
-import axios from "axios";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import toast from 'react-hot-toast';
 
 export default function MyTickets() {
   const [tickets, setTickets] = useState([]);
@@ -9,28 +10,43 @@ export default function MyTickets() {
 
   useEffect(() => {
     const fetchTickets = async () => {
-      const token = localStorage.getItem("token");
+      const token = sessionStorage.getItem('token');
       if (!token) {
-        navigate("/login");
+        navigate('/login');
         return;
       }
 
       try {
-        const response = await axios.get(
-          "https://mern-movie-booking-8vbig2i4x-ace-05af.vercel.app/api/bookings/my-tickets",
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          },
-        );
-        setTickets(response.data);
-        setLoading(false);
+        const response = await axios.get('http://localhost:5000/api/bookings/my-tickets', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setTickets(Array.isArray(response.data) ? response.data : []);
       } catch (error) {
-        console.error("Error fetching tickets:", error);
+        console.error('Error fetching tickets:', error);
+        toast.error(error.response?.data?.error || 'Failed to load your tickets.');
+      } finally {
         setLoading(false);
       }
     };
+
     fetchTickets();
   }, [navigate]);
+
+  const handleCancel = async (bookingId) => {
+    if (!window.confirm('Cancel this ticket? Your seats will be released immediately.')) return;
+
+    try {
+      const token = sessionStorage.getItem('token');
+      await axios.delete(`http://localhost:5000/api/bookings/${bookingId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      toast.success('Ticket cancelled and seats released.');
+      setTickets((prev) => prev.filter((t) => t._id !== bookingId));
+    } catch (error) {
+      console.error('Cancel error:', error);
+      toast.error(error.response?.data?.error || 'Failed to cancel ticket.');
+    }
+  };
 
   if (loading) {
     return (
@@ -42,34 +58,8 @@ export default function MyTickets() {
     );
   }
 
-  const handleCancel = async (bookingId) => {
-    if (
-      !window.confirm(
-        "Are you sure you want to cancel this ticket? The seats will be released immediately.",
-      )
-    )
-      return;
-
-    try {
-      const token = localStorage.getItem("token");
-      await axios.delete(
-        `https://mern-movie-booking-8vbig2i4x-ace-05af.vercel.app/api/bookings/${bookingId}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-
-      alert("Ticket cancelled successfully.");
-      // Remove the deleted ticket from the screen without needing to refresh the page
-      setTickets(tickets.filter((ticket) => ticket._id !== bookingId));
-    } catch (error) {
-      console.error("Failed to cancel ticket:", error);
-      alert("Failed to cancel ticket. Please try again.");
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-[#0a0a0f] pt-24 pb-20 px-4 md:px-16 text-white">
+    <div className="min-h-screen bg-[#0a0a0f] pt-20 pb-20 px-4 md:px-16 text-white">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-4xl font-black tracking-widest uppercase mb-2 border-l-4 border-[#ff3366] pl-4">
           My Tickets
@@ -79,13 +69,11 @@ export default function MyTickets() {
         </p>
 
         {tickets.length === 0 ? (
-          <div className="text-center glass-panel p-16 rounded-xl">
-            <p className="text-2xl font-bold tracking-widest mb-6">
-              No tickets found
-            </p>
+          <div className="text-center bg-[#12121a] border border-white/10 p-16 rounded-2xl">
+            <p className="text-2xl font-bold tracking-widest mb-6">No tickets found</p>
             <Link
               to="/"
-              className="btn-cinepulse px-8 py-3 uppercase tracking-widest text-sm"
+              className="bg-gradient-to-r from-[#ff3366] to-[#ff7a00] px-8 py-3 rounded-lg font-bold uppercase tracking-widest text-sm inline-block"
             >
               Browse Movies
             </Link>
@@ -95,72 +83,61 @@ export default function MyTickets() {
             {tickets.map((ticket) => (
               <div
                 key={ticket._id}
-                className="glass-panel flex flex-col md:flex-row rounded-xl overflow-hidden shadow-2xl border-l-4 border-l-[#ff7a00]"
+                className="bg-[#12121a] border border-white/10 flex flex-col md:flex-row rounded-xl overflow-hidden shadow-2xl border-l-4 border-l-[#ff7a00]"
               >
-                {/* Movie Poster Thumbnail */}
-                <div className="w-full md:w-1/3 h-48 md:h-auto">
-                  <img
-                    src={ticket.movie?.posterUrl}
-                    alt={ticket.movie?.title}
-                    className="w-full h-full object-cover"
-                  />
+                <div className="w-full md:w-1/3 h-52 md:h-auto bg-[#1a1a26]">
+                  {ticket.movie?.posterUrl && (
+                    <img
+                      src={ticket.movie.posterUrl}
+                      alt={ticket.movie?.title || 'Movie Poster'}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
                 </div>
 
-                {/* Ticket Details */}
                 <div className="p-6 md:p-8 flex-1 flex flex-col justify-between">
                   <div>
                     <h2 className="text-2xl font-black uppercase tracking-widest text-[#ff3366] mb-1">
-                      {ticket.movie?.title}
+                      {ticket.movie?.title || 'Movie Ticket'}
                     </h2>
-                    <p className="text-xs text-slate-400 tracking-[0.2em] uppercase mb-6">
-                      Standard 2D
+                    <p className="text-xs text-[#ff7a00] tracking-[0.2em] uppercase font-bold mb-6">
+                      {ticket.screen || 'Screen 1'}
+                      {ticket.date ? ` • ${ticket.date}` : ''}
                     </p>
 
                     <div className="grid grid-cols-2 gap-4 mb-4">
                       <div>
-                        <p className="text-[10px] text-slate-500 uppercase tracking-widest">
-                          Showtime
-                        </p>
+                        <p className="text-[10px] text-slate-500 uppercase tracking-widest">Showtime</p>
                         <p className="font-bold text-lg">{ticket.showtime}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] text-slate-500 uppercase tracking-widest">
-                          Seats
-                        </p>
+                        <p className="text-[10px] text-slate-500 uppercase tracking-widest">Seats</p>
                         <p className="font-bold text-[#ff7a00] text-lg">
-                          {ticket.seats.join(", ")}
+                          {Array.isArray(ticket.seats) ? ticket.seats.join(', ') : ''}
                         </p>
                       </div>
                     </div>
                   </div>
-                  <div className="mt-auto border-t border-dashed border-white/20 pt-4 flex justify-between items-end">
+
+                  <div className="mt-4 pt-4 border-t border-white/10 flex justify-between items-end">
                     <div>
-                      <p className="text-xs text-slate-500 uppercase tracking-widest">
-                        Total Paid
+                      <p className="text-[10px] text-slate-500 uppercase tracking-widest">
+                        Booked: {new Date(ticket.bookingDate).toLocaleDateString()}
                       </p>
-                      <p className="text-xl font-bold text-green-400">
-                        ₹{ticket.totalPrice}
-                      </p>
+                      <p className="font-black text-xl text-emerald-400">₹{ticket.totalPrice}</p>
                     </div>
+
                     <div className="flex flex-col items-end gap-2">
-                      <p className="text-[10px] text-slate-500 tracking-wider font-mono">
+                      <p className="text-[10px] text-slate-500 font-mono">
                         ID: {ticket._id.slice(-8).toUpperCase()}
                       </p>
                       <button
                         onClick={() => handleCancel(ticket._id)}
-                        className="text-[10px] bg-transparent border border-red-500/50 text-red-400 hover:bg-red-500 hover:text-white transition-colors px-3 py-1 rounded tracking-widest uppercase font-bold"
+                        className="text-[10px] border border-[#ff3366]/50 text-[#ff3366] hover:bg-[#ff3366] hover:text-white transition-colors px-3 py-1 rounded tracking-widest uppercase font-bold"
                       >
                         Cancel Ticket
                       </button>
                     </div>
-                  </div>
-
-                  <div className="mt-4 pt-4 border-t border-white/10 flex justify-between items-center">
-                    <p className="text-[10px] text-slate-500 uppercase tracking-widest">
-                      Purchased:{" "}
-                      {new Date(ticket.bookingDate).toLocaleDateString()}
-                    </p>
-                    <p className="font-black text-xl">₹{ticket.totalPrice}</p>
                   </div>
                 </div>
               </div>

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 
 export default function AdminDashboard() {
-  const token = localStorage.getItem("token");
+  const token = sessionStorage.getItem("token");
   const [movies, setMovies] = useState([]);
   const [isEditing, setIsEditing] = useState(false);
   const [currentId, setCurrentId] = useState(null);
@@ -11,8 +11,10 @@ export default function AdminDashboard() {
   const [formData, setFormData] = useState({
     title: "",
     duration: "",
+    releaseDate: '',
     description: "",
     showtimes: "",
+    screens: '',
     price: "", // New state for price
   });
 
@@ -20,7 +22,7 @@ export default function AdminDashboard() {
   const fetchMovies = async () => {
     try {
       const response = await axios.get(
-        "https://mern-movie-booking-8vbig2i4x-ace-05af.vercel.app/api/movies",
+        "http://localhost:5000/api/movies",
       );
       setMovies(response.data);
     } catch (error) {
@@ -59,7 +61,7 @@ export default function AdminDashboard() {
         const imageForm = new FormData();
         imageForm.append("image", imageFile);
         const uploadResponse = await axios.post(
-          "https://mern-movie-booking-8vbig2i4x-ace-05af.vercel.app/api/upload",
+          "http://localhost:5000/api/upload",
           imageForm,
           {
             headers: {
@@ -86,7 +88,7 @@ export default function AdminDashboard() {
       // Send the correct API request based on Edit vs Create
       if (isEditing) {
         await axios.put(
-          `https://mern-movie-booking-8vbig2i4x-ace-05af.vercel.app/api/movies/${currentId}`,
+          `http://localhost:5000/api/movies/${currentId}`,
           movieData,
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -95,7 +97,7 @@ export default function AdminDashboard() {
         alert("Movie updated successfully!");
       } else {
         await axios.post(
-          "https://mern-movie-booking-8vbig2i4x-ace-05af.vercel.app/api/movies",
+          "http://localhost:5000/api/movies",
           movieData,
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -125,11 +127,13 @@ export default function AdminDashboard() {
     setFormData({
       title: movie.title,
       duration: movie.duration,
+      releaseDate: movie.releaseDate || '',
       description: movie.description,
       showtimes: Array.isArray(movie.showtimes)
         ? movie.showtimes.join(", ")
         : movie.showtimes || "",
       posterUrl: movie.posterUrl,
+      screens: Array.isArray(movie.screens) ? movie.screens.join(', ') : (movie.screens || 'Screen 1'),
       price: movie.price || "", // Populate the price for editing
     });
   };
@@ -138,7 +142,7 @@ export default function AdminDashboard() {
     if (!window.confirm("Are you sure you want to delete this movie?")) return;
     try {
       await axios.delete(
-        `https://mern-movie-booking-8vbig2i4x-ace-05af.vercel.app/api/movies/${id}`,
+        `http://localhost:5000/api/movies/${id}`,
         {
           headers: { Authorization: `Bearer ${token}` },
         },
@@ -194,6 +198,32 @@ export default function AdminDashboard() {
                 className="w-full bg-[#12121a] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[#ff3366] transition-colors"
               />
             </div>
+            <div>
+  <label className="block text-[10px] text-slate-400 uppercase tracking-widest mb-2">Release Date</label>
+  <input
+    type="date"
+    name="releaseDate"
+    value={formData.releaseDate}
+    onChange={handleChange}
+    required
+    className="w-full bg-[#12121a] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[#ff3366]"
+  />
+</div>
+
+<div>
+  <label className="block text-[10px] text-slate-400 uppercase tracking-widest mb-2">
+    Theater Screens (Comma Separated)
+  </label>
+  <input
+    type="text"
+    name="screens"
+    placeholder="Screen 1 (IMAX), Screen 2 (Dolby 2D)"
+    value={formData.screens}
+    onChange={handleChange}
+    required
+    className="w-full bg-[#12121a] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[#ff3366]"
+  />
+</div>
             <div>
               <label className="block text-[10px] text-slate-400 uppercase tracking-widest mb-2">
                 Ticket Price ($)
