@@ -1,0 +1,8 @@
+{
+  "name": "cinepulse-mern",
+  "private": true,
+  "scripts": {
+    "start": "node start.js",
+    "setup": "npm install --prefix backend && npm install --prefix frontend"
+  }
+}
