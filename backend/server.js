@@ -44,4 +44,9 @@ mongoose.connect(process.env.MONGO_URI)
   .then(() => {
     console.log('✅ Successfully connected to MongoDB');
     app.listen(PORT, () => {
-      console.log(`🚀 Server is running on port ${PORT}`); }); }) .catch((err) => { console.error('❌ MongoDB connection error:', err); }); ```  ### Next Thing to Check In your frontend code, check how uploaded images are displayed. If your backend saves paths like `/uploads/poster.jpg`, make sure the frontend prefixes them with your API URL (`${import.meta.env.VITE_API_URL}/uploads/poster.jpg`) rather than `
+      console.log(`🚀 Server is running on port ${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error('❌ MongoDB connection error:', err);
+  });
