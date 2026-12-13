@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { API_BASE_URL, resolveMediaUrl } from '../utils/api';
 
 export default function MovieDetails() {
   const { id } = useParams();
@@ -25,10 +26,10 @@ export default function MovieDetails() {
 
         // Fetch movies and (if logged in) the user's saved wishlist in parallel
         const [moviesRes, wishlistRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/movies'),
+          axios.get(`${API_BASE_URL}/api/movies`),
           token
             ? axios
-                .get('http://localhost:5000/api/auth/wishlist', {
+                .get(`${API_BASE_URL}/api/auth/wishlist`, {
                   headers: { Authorization: `Bearer ${token}` },
                 })
                 .catch(() => ({ data: [] }))
@@ -152,7 +153,7 @@ const handleInterestToggle = async () => {
 
     try {
       const response = await axios.post(
-        `http://localhost:5000/api/auth/wishlist/${movie._id}`,
+        `${API_BASE_URL}/api/auth/wishlist/${movie._id}`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -179,7 +180,7 @@ const handleInterestToggle = async () => {
         {/* Full-bleed blurred poster aura */}
         <div
           className="absolute inset-0 bg-cover bg-center scale-110 blur-2xl opacity-35 pointer-events-none"
-          style={{ backgroundImage: `url(${movie.posterUrl})` }}
+          style={{ backgroundImage: `url(${resolveMediaUrl(movie.posterUrl)})` }}
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0f] via-[#0a0a0f]/85 to-[#0a0a0f]/60 pointer-events-none" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0f] via-transparent to-[#0a0a0f]/70 pointer-events-none" />
@@ -190,7 +191,7 @@ const handleInterestToggle = async () => {
             <div className="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-[#ff3366] to-[#ff7a00] opacity-40 blur-md group-hover:opacity-70 transition-opacity" />
             <div className="relative rounded-2xl overflow-hidden border border-white/15 bg-[#12121a] shadow-2xl">
               <img
-                src={movie.posterUrl}
+                src={resolveMediaUrl(movie.posterUrl)}
                 alt={movie.title}
                 className="w-full aspect-[2/3] object-cover"
               />
@@ -407,7 +408,7 @@ const handleInterestToggle = async () => {
                   <div className="w-20 h-20 rounded-full p-0.5 bg-gradient-to-tr from-[#ff3366] to-[#ff7a00] mb-3 shadow-md">
                     {person.imageUrl ? (
                       <img
-                        src={person.imageUrl}
+                        src={resolveMediaUrl(person.imageUrl)}
                         alt={person.name}
                         className="w-full h-full rounded-full object-cover bg-[#1a1a26]"
                       />
@@ -452,7 +453,7 @@ const handleInterestToggle = async () => {
                   <div className="w-20 h-20 rounded-full p-0.5 bg-gradient-to-tr from-[#6366f1] to-[#ff7a00] mb-3 shadow-md">
                     {member.imageUrl ? (
                       <img
-                        src={member.imageUrl}
+                        src={resolveMediaUrl(member.imageUrl)}
                         alt={member.name}
                         className="w-full h-full rounded-full object-cover bg-[#1a1a26]"
                       />
@@ -500,7 +501,7 @@ const handleInterestToggle = async () => {
                 >
                   <div className="aspect-[2/3] overflow-hidden bg-[#1a1a26] relative">
                     <img
-                      src={rec.posterUrl}
+                      src={resolveMediaUrl(rec.posterUrl)}
                       alt={rec.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />

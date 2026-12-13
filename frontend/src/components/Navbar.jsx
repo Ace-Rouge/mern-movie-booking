@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
+import { API_BASE_URL } from '../utils/api';
 
 function getStoredToken() {
   return sessionStorage.getItem('token') || localStorage.getItem('token') || null;
@@ -49,7 +50,7 @@ export default function Navbar() {
 
     let isMounted = true;
     axios
-      .get('http://localhost:5000/api/auth/me', {
+      .get(`${API_BASE_URL}/api/auth/me`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((res) => {

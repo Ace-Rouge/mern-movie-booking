@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import RadialShareButton from '../components/RadialShareButton';
+import { API_BASE_URL, resolveMediaUrl } from '../utils/api';
 
 export default function MyTickets() {
   const [tickets, setTickets] = useState([]);
@@ -18,7 +19,7 @@ export default function MyTickets() {
       }
 
       try {
-        const response = await axios.get('http://localhost:5000/api/bookings/my-tickets', {
+        const response = await axios.get(`${API_BASE_URL}/api/bookings/my-tickets`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setTickets(Array.isArray(response.data) ? response.data : []);
@@ -38,7 +39,7 @@ export default function MyTickets() {
 
     try {
       const token = sessionStorage.getItem('token');
-      await axios.delete(`http://localhost:5000/api/bookings/${bookingId}`, {
+      await axios.delete(`${API_BASE_URL}/api/bookings/${bookingId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       toast.success('Ticket cancelled and seats released.');
@@ -89,7 +90,7 @@ export default function MyTickets() {
                 <div className="w-full md:w-1/3 h-52 md:h-auto bg-[#1a1a26] overflow-hidden rounded-t-xl md:rounded-l-lg md:rounded-tr-none">
                   {ticket.movie?.posterUrl && (
                     <img
-                      src={ticket.movie.posterUrl}
+                      src={resolveMediaUrl(ticket.movie.posterUrl)}
                       alt={ticket.movie?.title || 'Movie Poster'}
                       className="w-full h-full object-cover"
                     />

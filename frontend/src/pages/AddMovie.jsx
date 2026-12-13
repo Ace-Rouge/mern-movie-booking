@@ -2,6 +2,7 @@ import { useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { API_BASE_URL, resolveMediaUrl } from '../utils/api';
 
 export default function AddMovie() {
   const navigate = useNavigate();
@@ -59,7 +60,7 @@ export default function AddMovie() {
     setIsAutoFilling(true);
     try {
       const res = await axios.get(
-        `http://localhost:5000/api/movies/autofill?title=${encodeURIComponent(formData.title)}`
+        `${API_BASE_URL}/api/movies/autofill?title=${encodeURIComponent(formData.title)}`
       );
       const data = res.data;
 
@@ -159,7 +160,7 @@ export default function AddMovie() {
         const imageForm = new FormData();
         imageForm.append('image', imageFile);
 
-        const uploadResponse = await axios.post('http://localhost:5000/api/upload', imageForm, {
+        const uploadResponse = await axios.post(`${API_BASE_URL}/api/upload`, imageForm, {
           headers: {
             Authorization: `Bearer ${token}`,
             'Content-Type': 'multipart/form-data',
@@ -186,7 +187,7 @@ export default function AddMovie() {
         crew: (formData.crew || []).filter((c) => c.name?.trim()),
       };
 
-      await axios.post('http://localhost:5000/api/movies', payload, {
+      await axios.post(`${API_BASE_URL}/api/movies`, payload, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -360,7 +361,11 @@ export default function AddMovie() {
             {(imageFile || formData.posterUrl) && (
               <div className="flex items-center gap-4 bg-[#0a0a0f] border border-white/10 rounded-lg p-3 mb-3">
                 <img
-                  src={imageFile ? URL.createObjectURL(imageFile) : formData.posterUrl}
+                  src={
+                    imageFile
+                      ? URL.createObjectURL(imageFile)
+                      : resolveMediaUrl(formData.posterUrl)
+                  }
                   alt={formData.title || 'Movie Poster'}
                   className="w-14 h-20 object-cover rounded border border-white/10"
                 />

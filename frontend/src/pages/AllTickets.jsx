@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { API_BASE_URL, resolveMediaUrl } from '../utils/api';
 
 export default function AllTickets() {
   const [tickets, setTickets] = useState([]);
@@ -18,7 +19,7 @@ export default function AllTickets() {
       }
 
       try {
-        const response = await axios.get('http://localhost:5000/api/bookings/all', {
+        const response = await axios.get(`${API_BASE_URL}/api/bookings/all`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setTickets(Array.isArray(response.data) ? response.data : []);
@@ -137,7 +138,7 @@ export default function AllTickets() {
                 <div className="w-full md:w-32 h-44 md:h-auto bg-[#1a1a26] shrink-0">
                   {ticket.movie?.posterUrl ? (
                     <img
-                      src={ticket.movie.posterUrl}
+                      src={resolveMediaUrl(ticket.movie.posterUrl)}
                       alt={ticket.movie.title}
                       className="w-full h-full object-cover"
                     />

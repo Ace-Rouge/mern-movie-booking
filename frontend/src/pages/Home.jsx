@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
+import { API_BASE_URL, resolveMediaUrl } from "../utils/api";
 
 export default function Home() {
   const [movies, setMovies] = useState([]);
@@ -11,7 +12,7 @@ export default function Home() {
     const fetchMovies = async () => {
       try {
         const response = await axios.get(
-          "http://localhost:5000/api/movies",
+          `${API_BASE_URL}/api/movies`,
         );
         setMovies(response.data);
         setLoading(false);
@@ -52,7 +53,7 @@ export default function Home() {
           <div
             key={featuredMovie._id}
             className="absolute inset-0 -z-20 scale-105 bg-cover bg-center opacity-35 blur-[2px] animate-fade-in"
-            style={{ backgroundImage: `url(${featuredMovie.posterUrl})` }}
+            style={{ backgroundImage: `url(${resolveMediaUrl(featuredMovie.posterUrl)})` }}
           />
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0a0a0f] via-[#0a0a0f]/85 to-[#0a0a0f]/45" />
           <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0a0a0f] via-transparent to-[#0a0a0f]/25" />
@@ -85,7 +86,7 @@ export default function Home() {
               <div className="relative overflow-hidden rounded-2xl border border-white/20 bg-[#12121a] p-1.5 shadow-2xl shadow-black/50">
                 <img
                   key={featuredMovie._id}
-                  src={featuredMovie.posterUrl}
+                  src={resolveMediaUrl(featuredMovie.posterUrl)}
                   alt={`${featuredMovie.title} poster`}
                   className="aspect-[2/3] w-full rounded-xl object-cover animate-fade-in"
                 />
@@ -132,7 +133,7 @@ export default function Home() {
             >
               <div className="relative aspect-[2/3] overflow-hidden bg-[#0a0a0f]">
                 <img
-                  src={movie.posterUrl}
+                  src={resolveMediaUrl(movie.posterUrl)}
                   alt={movie.title}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                 />

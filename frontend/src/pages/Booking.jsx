@@ -3,6 +3,7 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import SeatViewPreview from '../components/SeatViewPreview';
+import { API_BASE_URL } from '../utils/api';
 
 
 export default function Booking() {
@@ -87,9 +88,9 @@ export default function Booking() {
       try {
         const [seatResponse, moviesResponse] = await Promise.all([
           axios.get(
-            `http://localhost:5000/api/bookings/movie/${movieId}?time=${encodeURIComponent(showtime)}`
+            `${API_BASE_URL}/api/bookings/movie/${movieId}?time=${encodeURIComponent(showtime)}`
           ),
-          axios.get('http://localhost:5000/api/movies'),
+          axios.get(`${API_BASE_URL}/api/movies`),
         ]);
 
         setBookedSeats(Array.isArray(seatResponse.data) ? seatResponse.data : []);
@@ -179,7 +180,7 @@ export default function Booking() {
       });
 
       try {
-        await axios.delete('http://localhost:5000/api/bookings/lock', {
+        await axios.delete(`${API_BASE_URL}/api/bookings/lock`, {
           headers: { Authorization: `Bearer ${token}` },
           data: { movieId, showtime, seatId },
         });
@@ -192,7 +193,7 @@ export default function Booking() {
 
       try {
         await axios.post(
-          'http://localhost:5000/api/bookings/lock',
+          `${API_BASE_URL}/api/bookings/lock`,
           { movieId, showtime, seatId },
           { headers: { Authorization: `Bearer ${token}` } }
         );
@@ -242,7 +243,7 @@ export default function Booking() {
         totalPrice: totalAmount,
       };
 
-      await axios.post('http://localhost:5000/api/bookings', bookingData, {
+      await axios.post(`${API_BASE_URL}/api/bookings`, bookingData, {
         headers: { Authorization: `Bearer ${token}` },
       });
 

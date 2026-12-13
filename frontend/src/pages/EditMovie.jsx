@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { API_BASE_URL, resolveMediaUrl } from '../utils/api';
 
 export default function EditMovie() {
   const { id } = useParams();
@@ -90,10 +91,10 @@ export default function EditMovie() {
   const fetchMovies = useCallback(async () => {
     try {
       if (id) {
-        const res = await axios.get(`http://localhost:5000/api/movies/${id}`);
+        const res = await axios.get(`${API_BASE_URL}/api/movies/${id}`);
         handleEdit(res.data);
       } else {
-        const res = await axios.get('http://localhost:5000/api/movies');
+        const res = await axios.get(`${API_BASE_URL}/api/movies`);
         setMovies(res.data);
         if (res.data.length > 0) {
           handleEdit(res.data[0]);
@@ -144,7 +145,7 @@ export default function EditMovie() {
     setIsAutoFilling(true);
     try {
       const res = await axios.get(
-        `http://localhost:5000/api/movies/autofill?title=${encodeURIComponent(formData.title)}`
+        `${API_BASE_URL}/api/movies/autofill?title=${encodeURIComponent(formData.title)}`
       );
       const data = res.data;
 
@@ -210,7 +211,7 @@ export default function EditMovie() {
         const imageForm = new FormData();
         imageForm.append('image', imageFile);
 
-        const uploadResponse = await axios.post('http://localhost:5000/api/upload', imageForm, {
+        const uploadResponse = await axios.post(`${API_BASE_URL}/api/upload`, imageForm, {
           headers: {
             Authorization: `Bearer ${token}`,
             'Content-Type': 'multipart/form-data',
@@ -235,7 +236,7 @@ export default function EditMovie() {
         schedule: formattedSchedules,
       };
 
-      await axios.put(`http://localhost:5000/api/movies/${selectedMovieId}`, payload, {
+      await axios.put(`${API_BASE_URL}/api/movies/${selectedMovieId}`, payload, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -441,7 +442,11 @@ export default function EditMovie() {
             {(imageFile || formData.posterUrl) && (
               <div className="flex items-center gap-4 bg-[#0a0a0f] border border-white/10 rounded-lg p-3 mb-3">
                 <img
-                  src={imageFile ? URL.createObjectURL(imageFile) : formData.posterUrl}
+                  src={
+                    imageFile
+                      ? URL.createObjectURL(imageFile)
+                      : resolveMediaUrl(formData.posterUrl)
+                  }
                   alt={formData.title || 'Movie Poster'}
                   className="w-14 h-20 object-cover rounded border border-white/10"
                 />

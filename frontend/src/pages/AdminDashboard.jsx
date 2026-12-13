@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
+import { API_BASE_URL, resolveMediaUrl } from "../utils/api";
 
 export default function AdminDashboard() {
   const token = sessionStorage.getItem("token");
@@ -22,7 +23,7 @@ export default function AdminDashboard() {
   const fetchMovies = async () => {
     try {
       const response = await axios.get(
-        "http://localhost:5000/api/movies",
+        `${API_BASE_URL}/api/movies`,
       );
       setMovies(response.data);
     } catch (error) {
@@ -61,7 +62,7 @@ export default function AdminDashboard() {
         const imageForm = new FormData();
         imageForm.append("image", imageFile);
         const uploadResponse = await axios.post(
-          "http://localhost:5000/api/upload",
+          `${API_BASE_URL}/api/upload`,
           imageForm,
           {
             headers: {
@@ -88,7 +89,7 @@ export default function AdminDashboard() {
       // Send the correct API request based on Edit vs Create
       if (isEditing) {
         await axios.put(
-          `http://localhost:5000/api/movies/${currentId}`,
+          `${API_BASE_URL}/api/movies/${currentId}`,
           movieData,
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -97,7 +98,7 @@ export default function AdminDashboard() {
         alert("Movie updated successfully!");
       } else {
         await axios.post(
-          "http://localhost:5000/api/movies",
+          `${API_BASE_URL}/api/movies`,
           movieData,
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -142,7 +143,7 @@ export default function AdminDashboard() {
     if (!window.confirm("Are you sure you want to delete this movie?")) return;
     try {
       await axios.delete(
-        `http://localhost:5000/api/movies/${id}`,
+        `${API_BASE_URL}/api/movies/${id}`,
         {
           headers: { Authorization: `Bearer ${token}` },
         },
@@ -322,7 +323,7 @@ export default function AdminDashboard() {
             >
               <div className="flex items-center gap-4">
                 <img
-                  src={movie.posterUrl}
+                  src={resolveMediaUrl(movie.posterUrl)}
                   alt={movie.title}
                   className="w-12 h-16 object-cover rounded"
                 />

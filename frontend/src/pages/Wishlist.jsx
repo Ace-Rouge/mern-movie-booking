@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { API_BASE_URL, resolveMediaUrl } from '../utils/api';
 
 export default function Wishlist() {
   const [wishlist, setWishlist] = useState([]);
@@ -17,7 +18,7 @@ export default function Wishlist() {
       }
 
       try {
-        const response = await axios.get('http://localhost:5000/api/auth/wishlist', {
+        const response = await axios.get(`${API_BASE_URL}/api/auth/wishlist`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setWishlist(Array.isArray(response.data) ? response.data : []);
@@ -42,7 +43,7 @@ export default function Wishlist() {
 
     try {
       await axios.post(
-        `http://localhost:5000/api/auth/wishlist/${movieId}`,
+        `${API_BASE_URL}/api/auth/wishlist/${movieId}`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -101,7 +102,7 @@ export default function Wishlist() {
                   className="relative aspect-[2/3] overflow-hidden bg-[#1a1a26] block"
                 >
                   <img
-                    src={movie.posterUrl}
+                    src={resolveMediaUrl(movie.posterUrl)}
                     alt={movie.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
