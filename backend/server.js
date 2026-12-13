@@ -36,3 +36,12 @@ app.use('/api/bookings', bookingRoutes);
 
 const uploadRoutes = require('./routes/upload');
 app.use('/api/upload', uploadRoutes);
+
+
+
+// PORT=5000
+// MONGO_URI=mongodb+srv://ace:AceMovie123@cluster0.vccrjuj.mongodb.net/test?retryWrites=true&w=majority
+// JWT_SECRET=my_super_secret_booking_key_123
+// EMAIL_USER=aswinas206@gmail.com
+// EMAIL_PASS=qfbp jdgz qrqo ndae
+// TMDB_API_KEY=2b61cfe98bcb4f2fee557623f06affee

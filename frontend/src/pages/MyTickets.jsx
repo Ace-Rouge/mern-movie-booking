@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import RadialShareButton from '../components/RadialShareButton';
 
 export default function MyTickets() {
   const [tickets, setTickets] = useState([]);
@@ -83,9 +84,9 @@ export default function MyTickets() {
             {tickets.map((ticket) => (
               <div
                 key={ticket._id}
-                className="bg-[#12121a] border border-white/10 flex flex-col md:flex-row rounded-xl overflow-hidden shadow-2xl border-l-4 border-l-[#ff7a00]"
+                className="bg-[#12121a] border border-white/10 flex flex-col md:flex-row rounded-xl overflow-visible shadow-2xl border-l-4 border-l-[#ff7a00]"
               >
-                <div className="w-full md:w-1/3 h-52 md:h-auto bg-[#1a1a26]">
+                <div className="w-full md:w-1/3 h-52 md:h-auto bg-[#1a1a26] overflow-hidden rounded-t-xl md:rounded-l-lg md:rounded-tr-none">
                   {ticket.movie?.posterUrl && (
                     <img
                       src={ticket.movie.posterUrl}
@@ -119,24 +120,28 @@ export default function MyTickets() {
                     </div>
                   </div>
 
-                  <div className="mt-4 pt-4 border-t border-white/10 flex justify-between items-end">
+                  <div className="mt-auto border-t border-dashed border-white/20 pt-4 flex justify-between items-end gap-3">
                     <div>
                       <p className="text-[10px] text-slate-500 uppercase tracking-widest">
                         Booked: {new Date(ticket.bookingDate).toLocaleDateString()}
                       </p>
-                      <p className="font-black text-xl text-emerald-400">₹{ticket.totalPrice}</p>
+                      <p className="text-xs text-slate-500 uppercase tracking-widest">Total Paid</p>
+                      <p className="text-xl font-bold text-green-400">₹{ticket.totalPrice}</p>
                     </div>
 
                     <div className="flex flex-col items-end gap-2">
-                      <p className="text-[10px] text-slate-500 font-mono">
+                      <p className="text-[10px] text-slate-500 tracking-wider font-mono">
                         ID: {ticket._id.slice(-8).toUpperCase()}
                       </p>
-                      <button
-                        onClick={() => handleCancel(ticket._id)}
-                        className="text-[10px] border border-[#ff3366]/50 text-[#ff3366] hover:bg-[#ff3366] hover:text-white transition-colors px-3 py-1 rounded tracking-widest uppercase font-bold"
-                      >
-                        Cancel Ticket
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <RadialShareButton ticket={ticket} />
+                        <button
+                          onClick={() => handleCancel(ticket._id)}
+                          className="text-[10px] bg-transparent border border-red-500/50 text-red-400 hover:bg-red-500 hover:text-white transition-colors px-3 py-1 rounded tracking-widest uppercase font-bold"
+                        >
+                          Cancel Ticket
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>

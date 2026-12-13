@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const User = require('../models/User');
+const auth = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -32,7 +33,8 @@ router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const user = await User.findOne({ email });
+    // .lean() reads raw Atlas fields directly so manual DB edits are never missed
+    const user = await User.findOne({ email }).lean();
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -42,17 +44,26 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ message: 'Invalid credentials' });
     }
 
+    // True if EITHER isAdmin is true OR role is "admin" in MongoDB
+    const adminStatus = Boolean(
+      user.isAdmin === true || user.role === 'admin' || user.isadmin === true
+    );
+
     const token = jwt.sign(
-      { id: user._id, isAdmin: user.isAdmin },
+      { id: user._id, isAdmin: adminStatus },
       process.env.JWT_SECRET,
       { expiresIn: '1d' }
     );
 
     res.status(200).json({
       token,
-      isAdmin: user.isAdmin,
+      isAdmin: adminStatus,
       message: 'Logged in successfully',
-      user: { id: user._id, name: user.name, isAdmin: user.isAdmin }
+      user: {
+        id: user._id,
+        name: user.name,
+        role: adminStatus ? 'admin' : 'customer',
+      },
     });
   } catch (error) {
     console.error('Login Error:', error);
@@ -131,6 +142,79 @@ router.post('/reset-password', async (req, res) => {
   }
 });
 
+// 5. GET /api/auth/me - Return live user role & admin status for Navbar sync
+router.get('/me', auth, async (req, res) => {
+  try {
+    const userId = req.user.id || req.user._id;
+    const user = await User.findById(userId)
+      .select('name email role isAdmin isadmin')
+      .lean();
 
+    if (!user) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+
+    const adminStatus = Boolean(
+      user.isAdmin === true || user.role === 'admin' || user.isadmin === true
+    );
+
+    res.status(200).json({
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      isAdmin: adminStatus,
+    });
+  } catch (error) {
+    console.error('Error verifying user session:', error);
+    res.status(500).json({ error: 'Failed to verify user session.' });
+  }
+});
+
+// 6. GET /api/auth/wishlist - Fetch all saved movies for the logged-in user
+router.get('/wishlist', auth, async (req, res) => {
+  try {
+    const userId = req.user.id || req.user._id;
+    const user = await User.findById(userId).populate('wishlist');
+
+    if (!user) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+
+    // Filter out null entries in case an Admin deleted a saved movie
+    const validWishlist = (user.wishlist || []).filter(Boolean);
+    res.status(200).json(validWishlist);
+  } catch (error) {
+    console.error('Error fetching wishlist:', error);
+    res.status(500).json({ error: 'Failed to load wishlist.' });
+  }
+});
+
+// 7. POST /api/auth/wishlist/:movieId - Atomically add or remove a movie from wishlist
+router.post('/wishlist/:movieId', auth, async (req, res) => {
+  try {
+    const userId = req.user.id || req.user._id;
+    const { movieId } = req.params;
+
+    const user = await User.findById(userId).select('wishlist');
+    if (!user) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+
+    const alreadySaved = (user.wishlist || []).some(
+      (savedId) => savedId.toString() === movieId.toString()
+    );
+
+    if (alreadySaved) {
+      await User.findByIdAndUpdate(userId, { $pull: { wishlist: movieId } });
+      return res.status(200).json({ isInterested: false });
+    } else {
+      await User.findByIdAndUpdate(userId, { $addToSet: { wishlist: movieId } });
+      return res.status(200).json({ isInterested: true });
+    }
+  } catch (error) {
+    console.error('Error toggling wishlist:', error);
+    res.status(500).json({ error: 'Failed to update wishlist.' });
+  }
+});
 
 module.exports = router;

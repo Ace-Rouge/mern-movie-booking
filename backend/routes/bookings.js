@@ -115,39 +115,71 @@ router.get('/movie/:movieId', async (req, res) => {
 });
 
 // POST /api/bookings/lock - Temporarily lock a seat during checkout
+// POST /api/bookings/lock - Temporarily lock a seat for 5 minutes
 router.post('/lock', auth, async (req, res) => {
   try {
-    const { movieId, date, screen, showtime, seatId } = req.body;
+    const { movieId, showtime, seatId } = req.body;
     const userId = req.user.id || req.user._id;
+    const normalizedShowtime = (showtime || 'Standard').trim();
 
-    const isBooked = await Booking.findOne({ movie: movieId, date, screen, showtime, seats: seatId });
-    if (isBooked) return res.status(400).json({ error: 'Seat is already booked.' });
-
-    const isLocked = await SeatLock.findOne({ movieId, date, screen, showtime, seatId });
-    if (isLocked && isLocked.user.toString() !== userId.toString()) {
-      return res.status(400).json({ error: 'Seat is currently locked by another user.' });
+    if (!movieId || !seatId) {
+      return res.status(400).json({ error: 'Missing movie or seat information.' });
     }
 
-    const newLock = new SeatLock({ seatId, movieId, date, screen, showtime, user: userId });
-    await newLock.save();
+    // 1. Check if the seat is already permanently booked
+    const isBooked = await Booking.findOne({
+      movie: movieId,
+      showtime: normalizedShowtime,
+      seats: seatId,
+    });
+    if (isBooked) {
+      return res.status(400).json({ error: 'Seat is already booked.' });
+    }
+
+    // 2. Check if a different user currently holds an active lock
+    const existingLock = await SeatLock.findOne({
+      movieId,
+      showtime: normalizedShowtime,
+      seatId,
+    });
+    if (existingLock && existingLock.user.toString() !== userId.toString()) {
+      return res.status(400).json({ error: 'Seat is currently reserved by another user.' });
+    }
+
+    // 3. Create or refresh the 5-minute lock atomically without duplicate-key errors
+    await SeatLock.findOneAndUpdate(
+      { movieId, showtime: normalizedShowtime, seatId },
+      { user: userId, createdAt: new Date() },
+      { upsert: true, new: true }
+    );
+
     res.status(200).json({ message: 'Seat locked successfully.' });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to lock seat' });
+    console.error('Lock Error:', error);
+    res.status(500).json({ error: error.message || 'Failed to lock seat' });
   }
 });
 
-// DELETE /api/bookings/lock - Release a temporary seat lock
+// DELETE /api/bookings/lock - Unlock a seat immediately when deselected
 router.delete('/lock', auth, async (req, res) => {
   try {
-    const { movieId, date, screen, showtime, seatId } = req.body;
+    const { movieId, showtime, seatId } = req.body;
     const userId = req.user.id || req.user._id;
-    await SeatLock.findOneAndDelete({ movieId, date, screen, showtime, seatId, user: userId });
+    const normalizedShowtime = (showtime || 'Standard').trim();
+
+    await SeatLock.findOneAndDelete({
+      movieId,
+      showtime: normalizedShowtime,
+      seatId,
+      user: userId,
+    });
+
     res.status(200).json({ message: 'Seat unlocked.' });
   } catch (error) {
+    console.error('Unlock Error:', error);
     res.status(500).json({ error: 'Failed to unlock seat' });
   }
 });
-
 // DELETE /api/bookings/:id - Cancel a booked ticket and release its seats
 router.delete('/:id', auth, async (req, res) => {
   try {
@@ -173,7 +205,13 @@ router.delete('/:id', auth, async (req, res) => {
 // GET /api/bookings/all - Fetch every user's booking with full user & movie info (Admins Only)
 router.get('/all', auth, async (req, res) => {
   try {
-    if (!req.user.isAdmin) {
+    const userId = req.user.id || req.user._id;
+    const user = await User.findById(userId).select('role isAdmin isadmin');
+    const isAdmin = Boolean(
+      user && (user.isAdmin === true || user.isadmin === true || user.role === 'admin')
+    );
+
+    if (!isAdmin) {
       return res.status(403).json({ error: 'Access denied. Admins only.' });
     }
 

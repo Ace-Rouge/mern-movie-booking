@@ -1,87 +1,162 @@
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import axios from 'axios';
+
+function getStoredToken() {
+  return sessionStorage.getItem('token') || localStorage.getItem('token') || null;
+}
+
+function getInitialAdminState() {
+  try {
+    if (
+      sessionStorage.getItem('isAdmin') === 'true' ||
+      localStorage.getItem('isAdmin') === 'true'
+    ) {
+      return true;
+    }
+    const token = getStoredToken();
+    if (!token) return false;
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    return Boolean(
+      payload?.isAdmin === true ||
+      payload?.role === 'admin' ||
+      payload?.isadmin === true
+    );
+  } catch {
+    return false;
+  }
+}
 
 export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
+  const dropdownRef = useRef(null);
 
-  const token = sessionStorage.getItem('token');
-  const isAdmin = sessionStorage.getItem('isAdmin') === 'true';
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(getInitialAdminState);
+
+  const token = getStoredToken();
+
+  // Close dropdown and re-sync admin status whenever the route or token changes
+  useEffect(() => {
+    setDropdownOpen(false);
+    setIsAdmin(getInitialAdminState());
+
+    if (!token) {
+      setIsAdmin(false);
+      return;
+    }
+
+    let isMounted = true;
+    axios
+      .get('http://localhost:5000/api/auth/me', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then((res) => {
+        if (!isMounted) return;
+        const liveAdmin = Boolean(res.data?.isAdmin);
+        setIsAdmin(liveAdmin);
+        sessionStorage.setItem('isAdmin', liveAdmin ? 'true' : 'false');
+      })
+      .catch(() => {
+        // Keep token-decoded state if network request fails
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [location.pathname, token]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleLogout = () => {
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('isAdmin');
+    localStorage.removeItem('token');
+    localStorage.removeItem('isAdmin');
+    setIsAdmin(false);
+    setDropdownOpen(false);
     navigate('/login');
   };
 
   return (
-    <nav className="bg-gray-800/95 backdrop-blur-md p-4 px-6 md:px-12 text-white flex justify-between items-center shadow-lg sticky top-0 z-50 border-b border-white/10">
-      <div className="text-2xl font-bold text-red-500">
-        <Link to="/">🎬 MovieTicket</Link>
-      </div>
+    <nav className="sticky top-0 z-40 bg-[#0d111a]/95 backdrop-blur-md border-b border-white/10 px-6 md:px-12 py-4 text-white flex justify-between items-center shadow-lg">
+      {/* Brand Logo */}
+      <Link
+        to="/"
+        className="flex items-center gap-2.5 text-xl md:text-2xl font-black tracking-wide text-[#ff3366]"
+      >
+        <span>🎟️</span>
+        <span>CinePulse</span>
+      </Link>
 
-      <div className="space-x-6 font-semibold flex items-center">
-        <Link to="/" className="hover:text-red-400 transition-colors text-sm">
+      {/* Navigation Links */}
+      <div className="flex items-center gap-6 md:gap-8">
+        <Link
+          to="/"
+          className="hover:text-[#ff3366] transition-colors uppercase tracking-widest text-xs font-bold"
+        >
           Home
         </Link>
 
-        {/* ADMIN Hover Dropdown */}
-        {isAdmin && (
-          <div className="relative group py-1">
+        {/* ADMIN DROPDOWN (Visible ONLY to Admins) */}
+        {token && isAdmin && (
+          <div ref={dropdownRef} className="relative">
             <button
               type="button"
-              onClick={() => navigate('/admin/add')}
-              className={`flex items-center gap-1.5 uppercase tracking-widest text-xs font-bold transition-colors ${
-                location.pathname.startsWith('/admin')
-                  ? 'text-[#ff7a00]'
-                  : 'text-white hover:text-[#ff7a00]'
-              }`}
+              onClick={() => setDropdownOpen((prev) => !prev)}
+              className="flex items-center gap-1.5 text-[#ff7a00] hover:text-white transition-colors uppercase tracking-widest text-xs font-black cursor-pointer"
             >
-              Admin
-              <span className="text-[10px] transition-transform duration-200 group-hover:rotate-180">
-                ▼
-              </span>
+              <span>Admin</span>
+              <span className="text-[10px]">{dropdownOpen ? '▴' : '▾'}</span>
             </button>
 
-            {/* Dropdown Menu */}
-            <div className="absolute right-0 top-full pt-2 w-48 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 z-50">
-              <div className="bg-[#12121a] border border-white/15 rounded-xl shadow-2xl overflow-hidden py-1.5">
+            {dropdownOpen && (
+              <div className="absolute right-0 mt-3 w-48 bg-[#12121a] border border-white/15 rounded-xl shadow-2xl py-2 z-50 overflow-hidden">
                 <Link
                   to="/admin/add"
-                  className={`block px-4 py-2.5 text-xs font-bold uppercase tracking-widest transition-colors ${
-                    location.pathname === '/admin/add' || location.pathname === '/admin'
-                      ? 'bg-[#ff3366]/20 text-[#ff3366]'
-                      : 'text-slate-200 hover:bg-white/5 hover:text-[#ff3366]'
-                  }`}
+                  onClick={() => setDropdownOpen(false)}
+                  className="block px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-slate-300 hover:bg-[#ff3366]/15 hover:text-white transition-colors"
                 >
                   + Add Movie
                 </Link>
                 <Link
                   to="/admin/edit"
-                  className={`block px-4 py-2.5 text-xs font-bold uppercase tracking-widest transition-colors border-t border-white/5 ${
-                    location.pathname === '/admin/edit'
-                      ? 'bg-[#ff7a00]/20 text-[#ff7a00]'
-                      : 'text-slate-200 hover:bg-white/5 hover:text-[#ff7a00]'
-                  }`}
+                  onClick={() => setDropdownOpen(false)}
+                  className="block px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-slate-300 hover:bg-[#ff3366]/15 hover:text-white transition-colors"
                 >
-                  ✎ Edit Movie
+                  ✎ Edit Movies
                 </Link>
+                <div className="my-1 border-t border-white/10" />
                 <Link
                   to="/admin/tickets"
-                  className={`block px-4 py-2.5 text-xs font-bold uppercase tracking-widest transition-colors border-t border-white/5 ${
-                    location.pathname === '/admin/tickets'
-                      ? 'bg-[#ff3366]/20 text-[#ff3366]'
-                      : 'text-slate-200 hover:bg-white/5 hover:text-[#ff3366]'
-                  }`}
+                  onClick={() => setDropdownOpen(false)}
+                  className="block px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-[#ff7a00] hover:bg-[#ff7a00]/15 hover:text-white transition-colors"
                 >
-                  User Tickets
+                  🎫 User Tickets
                 </Link>
               </div>
-            </div>
+            )}
           </div>
         )}
 
         {token ? (
           <>
+            <Link
+              to="/wishlist"
+              className="hover:text-[#ff3366] transition-colors uppercase tracking-widest text-xs font-bold"
+            >
+              Wishlist
+            </Link>
             <Link
               to="/my-tickets"
               className="hover:text-[#ff7a00] transition-colors uppercase tracking-widest text-xs font-bold"
@@ -89,20 +164,24 @@ export default function Navbar() {
               My Tickets
             </Link>
             <button
+              type="button"
               onClick={handleLogout}
-              className="bg-transparent border border-[#ff3366] text-[#ff3366] px-4 py-2 rounded hover:bg-[#ff3366] hover:text-white transition-colors text-xs font-bold uppercase tracking-widest"
+              className="bg-transparent border border-[#ff3366] text-[#ff3366] px-4 py-2 rounded hover:bg-[#ff3366] hover:text-white transition-colors text-xs font-bold uppercase tracking-widest cursor-pointer"
             >
               Logout
             </button>
           </>
         ) : (
           <>
-            <Link to="/login" className="hover:text-red-400 transition-colors">
+            <Link
+              to="/login"
+              className="hover:text-[#ff3366] transition-colors uppercase tracking-widest text-xs font-bold"
+            >
               Login
             </Link>
             <Link
               to="/register"
-              className="bg-red-600 px-4 py-2 rounded hover:bg-red-700 transition-colors"
+              className="bg-gradient-to-r from-[#ff3366] to-[#ff7a00] px-4 py-2 rounded hover:opacity-90 transition-opacity text-xs font-bold uppercase tracking-widest"
             >
               Sign Up
             </Link>

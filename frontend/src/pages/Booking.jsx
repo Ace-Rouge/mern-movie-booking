@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import SeatViewPreview from '../components/SeatViewPreview';
+
 
 export default function Booking() {
   const params = useParams();
@@ -9,68 +11,122 @@ export default function Booking() {
 
   const [searchParams] = useSearchParams();
   const showtime = searchParams.get('time') || '';
-  const date = searchParams.get('date') || new Date().toISOString().split('T')[0];
+  const date = searchParams.get('date') || '';
   const screen = searchParams.get('screen') || 'Screen 1';
 
   const navigate = useNavigate();
 
-  const [selectedSeats, setSelectedSeats] = useState([]);
-  const [previewSeat, setPreviewSeat] = useState(null);
-  const [bookedSeats, setBookedSeats] = useState([]);
-
   const [movie, setMovie] = useState(null);
+  const [selectedSeats, setSelectedSeats] = useState([]);
+  const [bookedSeats, setBookedSeats] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [seatPreview, setSeatPreview] = useState(null);
 
-  // 5-minute countdown timer
+  // 5-Minute Seat Lock Countdown Timer
   const [timeLeft, setTimeLeft] = useState(300);
   const [timerActive, setTimerActive] = useState(false);
 
-  // Fetch booked seats and movie info in parallel
+  // Demo QR Payment Modal & Molten Slider Reset State
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [slideResetCount, setSlideResetCount] = useState(0);
+
+  // Tier Prices (scales automatically from movie.price; defaults to ₹150 / ₹250 / ₹400)
+  const basePrice = Number(movie?.price) || 150;
+  const silverPrice = basePrice;
+  const goldPrice = basePrice + 100;
+  const platinumPrice = basePrice + 250;
+
+  // Tiered Auditorium Layout matching the reference arrangement
+  const seatTiers = [
+    {
+      name: 'Silver Tier',
+      price: silverPrice,
+      rows: ['A', 'B', 'C'],
+      blocks: [
+        [1, 2, 3, 4, 5],
+        [6, 7, 8, 9, 10],
+      ],
+    },
+    {
+      name: 'Gold Tier',
+      price: goldPrice,
+      rows: ['D', 'E', 'F', 'G'],
+      blocks: [
+        [1, 2, 3],
+        [4, 5, 6, 7, 8, 9],
+        [10, 11, 12],
+      ],
+    },
+    {
+      name: 'Platinum Tier',
+      price: platinumPrice,
+      rows: ['H', 'I'],
+      blocks: [
+        [1, 2],
+        [3, 4, 5, 6],
+        [7, 8],
+      ],
+    },
+  ];
+
+  // Calculate price for an individual seat based on its row tier
+  const getSeatPrice = (seatId) => {
+    const rowLetter = seatId.charAt(0);
+    if (['H', 'I'].includes(rowLetter)) return platinumPrice;
+    if (['D', 'E', 'F', 'G'].includes(rowLetter)) return goldPrice;
+    return silverPrice;
+  };
+
+  const totalAmount = selectedSeats.reduce((sum, seatId) => sum + getSeatPrice(seatId), 0);
+
+  // Fetch movie info and already booked seats from MongoDB
   useEffect(() => {
     const fetchData = async () => {
+      setLoading(true);
       try {
-        const [seatRes, movieRes] = await Promise.all([
+        const [seatResponse, moviesResponse] = await Promise.all([
           axios.get(
-            `http://localhost:5000/api/bookings/movie/${movieId}?time=${encodeURIComponent(
-              showtime
-            )}&date=${encodeURIComponent(date)}&screen=${encodeURIComponent(screen)}`
+            `http://localhost:5000/api/bookings/movie/${movieId}?time=${encodeURIComponent(showtime)}`
           ),
-          axios.get(`http://localhost:5000/api/movies/${movieId}`),
+          axios.get('http://localhost:5000/api/movies'),
         ]);
-        setBookedSeats(Array.isArray(seatRes.data) ? seatRes.data : []);
-        setMovie(movieRes.data);
+
+        setBookedSeats(Array.isArray(seatResponse.data) ? seatResponse.data : []);
+
+        const allMovies = Array.isArray(moviesResponse.data) ? moviesResponse.data : [];
+        const foundMovie = allMovies.find((m) => m._id === movieId) || null;
+        setMovie(foundMovie);
       } catch (error) {
-        console.error('Error loading auditorium:', error);
+        console.error('Error loading auditorium data:', error);
         toast.error('Failed to load seat map.');
       } finally {
         setLoading(false);
       }
     };
 
-    if (movieId) fetchData();
-  }, [movieId, showtime, date, screen]);
+    if (movieId) {
+      fetchData();
+    }
+  }, [movieId, showtime]);
 
-  // Countdown timer
+  // 5-Minute Seat Reservation Countdown
   useEffect(() => {
-    if (!timerActive) return;
-
-    const interval = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          setSelectedSeats([]);
-          setPreviewSeat(null);
-          setTimerActive(false);
-          toast.error('Session expired. Your reserved seats were released.');
-          return 300;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
+    let interval = null;
+    if (timerActive && timeLeft > 0) {
+      interval = setInterval(() => {
+        setTimeLeft((prev) => prev - 1);
+      }, 1000);
+    } else if (timeLeft === 0 && timerActive) {
+      toast.error('Reservation timer expired. Your seats have been released.');
+      setSelectedSeats([]);
+      setTimerActive(false);
+      setTimeLeft(300);
+      setShowPaymentModal(false);
+      setSlideResetCount((c) => c + 1);
+    }
     return () => clearInterval(interval);
-  }, [timerActive]);
+  }, [timerActive, timeLeft]);
 
   const formatTime = (seconds) => {
     const m = Math.floor(seconds / 60);
@@ -78,50 +134,32 @@ export default function Booking() {
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
-  const rows = ['A', 'B', 'C', 'D', 'E'];
-  const cols = [1, 2, 3, 4, 5, 6, 7, 8];
+  const showSeatPreview = (seatId, event) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const width = Math.min(320, window.innerWidth - 24);
+    const height = 248;
+    const gap = 12;
+    let left = bounds.right + gap;
 
-  const getSeatPerspective = (seatId) => {
-    if (!seatId) return null;
-    const rowLetter = seatId.charAt(0);
-    const colNum = parseInt(seatId.slice(1), 10) || 4;
+    if (left + width > window.innerWidth - gap) {
+      left = bounds.left - width - gap;
+    }
+    if (left < gap) {
+      left = Math.max(gap, Math.min(bounds.left + (bounds.width - width) / 2, window.innerWidth - width - gap));
+    }
 
-    const rowIndex = Math.max(0, rows.indexOf(rowLetter)); // 0 = Front (A), 4 = Back (E)
-    const centerCol = (cols.length + 1) / 2; // 4.5
-    const colOffset = colNum - centerCol; // -3.5 (far left) to +3.5 (far right)
-
-    // Closer rows make the screen larger and tilted upward; back rows show more auditorium depth
-    const scale = 1.18 - rowIndex * 0.105;
-    const rotateX = 18 - rowIndex * 4;
-    const rotateY = -colOffset * 4.5;
-    const translateX = -colOffset * 10;
-
-    const distanceLabel =
-      rowIndex === 0
-        ? 'Front Row • Close-Up'
-        : rowIndex === 1
-        ? 'Near Front • Wide View'
-        : rowIndex === 2
-        ? 'Center Row • Optimal Eye-Level'
-        : rowIndex === 3
-        ? 'Mid-Rear • Balanced View'
-        : 'Back Row • Full Hall Overview';
-
-    const angleLabel =
-      Math.abs(colOffset) <= 1
-        ? 'Dead Center'
-        : colOffset < 0
-        ? 'Left Angle'
-        : 'Right Angle';
-
-    return { scale, rotateX, rotateY, translateX, distanceLabel, angleLabel, rowIndex };
+    const top = Math.max(
+      gap,
+      Math.min(bounds.top + bounds.height / 2 - height / 2, window.innerHeight - height - gap)
+    );
+    setSeatPreview({ seatId, left, top, width });
   };
 
-  // Instant optimistic seat toggle (updates UI before network finishes)
+  // Optimistic Seat Click Handler (Instant UI toggle + background MongoDB lock)
   const handleSeatClick = async (seatId) => {
     if (bookedSeats.includes(seatId)) return;
 
-    const token = sessionStorage.getItem('token');
+    const token = sessionStorage.getItem('token') || localStorage.getItem('token');
     if (!token) {
       toast.error('Please log in to select seats.');
       navigate('/login');
@@ -140,300 +178,389 @@ export default function Booking() {
         return updated;
       });
 
-      setPreviewSeat((prev) => {
-        if (prev !== seatId) return prev;
-        const remaining = selectedSeats.filter((s) => s !== seatId);
-        return remaining.length > 0 ? remaining[remaining.length - 1] : null;
-      });
-
-      axios
-        .delete('http://localhost:5000/api/bookings/lock', {
+      try {
+        await axios.delete('http://localhost:5000/api/bookings/lock', {
           headers: { Authorization: `Bearer ${token}` },
-          data: { movieId, date, screen, showtime, seatId },
-        })
-        .catch((err) => console.error('Background unlock failed:', err));
+          data: { movieId, showtime, seatId },
+        });
+      } catch (error) {
+        console.error('Background unlock failed:', error);
+      }
     } else {
       setSelectedSeats((prev) => [...prev, seatId]);
-      setPreviewSeat(seatId);
       if (!timerActive) setTimerActive(true);
 
-      axios
-        .post(
+      try {
+        await axios.post(
           'http://localhost:5000/api/bookings/lock',
-          { movieId, date, screen, showtime, seatId },
+          { movieId, showtime, seatId },
           { headers: { Authorization: `Bearer ${token}` } }
-        )
-        .catch((error) => {
-          // Revert only if another user locked it first
-          setSelectedSeats((prev) => prev.filter((s) => s !== seatId));
-          setPreviewSeat((prev) => (prev === seatId ? null : prev));
-          toast.error(error.response?.data?.error || 'Seat is unavailable.');
-        });
+        );
+      } catch (error) {
+        setSelectedSeats((prev) => prev.filter((s) => s !== seatId));
+        toast.error(error.response?.data?.error || 'Seat was just reserved by another user.');
+      }
     }
   };
 
-  const handleCheckout = async () => {
-    if (selectedSeats.length === 0 || isCheckingOut) return;
+  // Triggered when MoltenSlideButton reaches 100%
+  const handleCheckout = () => {
+    if (selectedSeats.length === 0) {
+      toast.error('Please select at least one seat.');
+      setSlideResetCount((c) => c + 1);
+      return;
+    }
 
-    const token = sessionStorage.getItem('token');
+    const token = sessionStorage.getItem('token') || localStorage.getItem('token');
     if (!token) {
-      toast.error('Please log in to book tickets.');
+      toast.error('Please log in to book seats.');
       navigate('/login');
       return;
     }
 
-    setIsCheckingOut(true);
+    setShowPaymentModal(true);
+  };
+
+  // Finalize Demo QR Payment & Save Booking to MongoDB
+  const handleConfirmPayment = async () => {
+    const token = sessionStorage.getItem('token') || localStorage.getItem('token');
+    if (!token) {
+      navigate('/login');
+      return;
+    }
+
+    setIsProcessingPayment(true);
     try {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+
       const bookingData = {
         movieId,
-        date,
-        screen,
         showtime,
+        ...(date ? { date } : {}),
+        ...(screen ? { screen } : {}),
         seats: selectedSeats,
-        totalPrice: selectedSeats.length * (movie?.price || 150),
+        totalPrice: totalAmount,
       };
 
       await axios.post('http://localhost:5000/api/bookings', bookingData, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      toast.success(`Booked ${selectedSeats.join(', ')}!`);
+      setShowPaymentModal(false);
+      toast.success(`Payment verified! Booked ${selectedSeats.join(', ')}`);
       navigate('/my-tickets');
     } catch (error) {
       console.error('Booking failed:', error);
-      toast.error(error.response?.data?.error || 'Failed to process booking.');
-      setIsCheckingOut(false);
+      toast.error(error.response?.data?.error || 'Payment failed. Please try again.');
+    } finally {
+      setIsProcessingPayment(false);
     }
+  };
+
+  // Offline SVG QR Matrix for Demo Payment Modal
+  const renderDemoQrMatrix = (seedText) => {
+    const size = 21;
+    let hash = 0;
+    for (let i = 0; i < seedText.length; i++) {
+      hash = (hash * 31 + seedText.charCodeAt(i)) >>> 0;
+    }
+
+    const isFinder = (r, c) =>
+      (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+
+    const cells = [];
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (isFinder(r, c)) continue;
+        if (r >= 8 && r <= 12 && c >= 8 && c <= 12) continue;
+        const val = ((r * 17 + c * 31 + hash) ^ (r * c + 7)) % 5;
+        if (val === 0 || val === 2) {
+          cells.push(<rect key={`${r}-${c}`} x={c} y={r} width="1" height="1" fill="#0a0a0f" />);
+        }
+      }
+    }
+
+    const finderCorners = [
+      [0, 0],
+      [size - 7, 0],
+      [0, size - 7],
+    ];
+
+    return (
+      <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full">
+        <rect width={size} height={size} fill="#ffffff" />
+        {finderCorners.map(([x, y], idx) => (
+          <g key={idx} transform={`translate(${x}, ${y})`}>
+            <rect width="7" height="7" fill="#0a0a0f" />
+            <rect x="1" y="1" width="5" height="5" fill="#ffffff" />
+            <rect x="2" y="2" width="3" height="3" fill="#0a0a0f" />
+          </g>
+        ))}
+        {cells}
+      </svg>
+    );
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center text-[#ff3366] text-sm font-bold uppercase tracking-[0.3em]">
-        Loading Auditorium...
+      <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center">
+        <div className="text-[#ff3366] tracking-[0.3em] text-sm uppercase font-bold animate-pulse">
+          Preparing Auditorium...
+        </div>
       </div>
     );
   }
 
-  const ticketPrice = movie?.price || 150;
-
   return (
-    <div className="min-h-screen bg-[#0a0a0f] pt-16 pb-32 px-4 text-white flex flex-col items-center">
-      {/* Header */}
-      <div className="max-w-4xl w-full flex flex-col md:flex-row justify-between items-center mb-8 border-b border-white/10 pb-5 gap-4">
-        <div>
-          <h1 className="text-3xl md:text-4xl font-black uppercase tracking-wider">
-            {movie?.title || 'Select Your Seats'}
-          </h1>
-          <p className="text-slate-400 text-sm mt-1">
-            <span className="text-white font-semibold">{date}</span> •{' '}
-            <span className="text-[#ff3366] font-semibold">{screen}</span> •{' '}
-            <span className="text-[#ff7a00] font-semibold">{showtime}</span>
+    <div className="min-h-screen bg-[#0a0a0f] pt-20 pb-36 px-3 sm:px-6 text-slate-100 flex flex-col items-center">
+      {/* Main CinePulse Auditorium Card */}
+      <div className="w-full max-w-4xl bg-[#12121a] border border-white/10 rounded-3xl p-5 sm:p-8 md:p-10 shadow-2xl">
+        {/* Top Auditorium Header + Inline Legend */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
+          <div>
+            <div className="flex items-center gap-3">
+              <h1 className="text-xl sm:text-2xl font-black tracking-wide text-white">
+                {screen}
+              </h1>
+              {movie?.title && (
+                <span className="text-[11px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded bg-[#ff3366]/15 border border-[#ff3366]/30 text-[#ff3366]">
+                  {movie.title}
+                </span>
+              )}
+            </div>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1">
+              Select seats for {showtime ? `${showtime} screening` : "tonight's screening"}
+              {date ? ` • ${date}` : ''}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-5 flex-wrap">
+            {/* Live Lock Timer Badge when seats are held */}
+            {timerActive && (
+              <div className="bg-[#ff3366]/15 border border-[#ff3366]/40 text-[#ff3366] px-3 py-1 rounded-lg font-mono text-xs font-black tracking-wider">
+                ⏱ {formatTime(timeLeft)}
+              </div>
+            )}
+
+            {/* Status Legend */}
+            <div className="flex items-center gap-4 text-xs text-slate-300">
+              <div className="flex items-center gap-1.5">
+                <span className="w-3.5 h-3.5 rounded bg-[#1a1a26] border border-white/25 inline-block" />
+                <span>Available</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-3.5 h-3.5 rounded bg-[#ff3366] border border-[#ff3366] shadow-[0_0_8px_rgba(255,51,102,0.6)] inline-block" />
+                <span>Selected</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-3.5 h-3.5 rounded bg-white/[0.04] border border-white/10 inline-block" />
+                <span className="text-slate-500">Occupied</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Curved Screen Arc ("SCREEN THIS WAY") */}
+        <div className="w-full max-w-xl mx-auto mt-8 mb-10 flex flex-col items-center">
+          <div className="w-full h-5 border-t-2 border-[#ff7a00]/70 rounded-t-[100%] shadow-[0_-10px_28px_rgba(255,122,0,0.22)]" />
+          <p className="text-[10px] font-bold text-slate-400 tracking-[0.35em] uppercase -mt-1">
+            Screen This Way
           </p>
         </div>
 
-        {timerActive && (
-          <div className="bg-[#ff3366]/15 border border-[#ff3366] text-[#ff3366] px-4 py-2 rounded-lg font-mono text-lg font-bold">
-            Time Left: {formatTime(timeLeft)}
-          </div>
-        )}
-      </div>
+        {/* Tiered Seating Arrangement */}
+        <div className="w-full overflow-x-auto pb-2">
+          <div className="min-w-[540px] flex flex-col gap-7">
+            {seatTiers.map((tier) => (
+              <div key={tier.name} className="flex flex-col gap-2.5">
+                {/* Tier Header & Per-Ticket Price */}
+                <div className="flex items-center justify-between border-b border-white/10 pb-2 px-1">
+                  <span className="text-xs sm:text-sm font-bold tracking-wide text-slate-200">
+                    {tier.name}
+                  </span>
+                  <span className="text-xs font-semibold text-[#ff7a00]">
+                    ₹{tier.price} / ticket
+                  </span>
+                </div>
 
-      {/* Screen + Seat Grid Container */}
-      <div className="bg-[#12121a] p-6 md:p-10 rounded-3xl border border-white/10 max-w-4xl w-full flex flex-col items-center shadow-2xl">
-        {/* Curved Screen Graphic */}
-        <div className="w-full max-w-xl mb-12 flex flex-col items-center">
-          <div className="w-[85%] h-3 border-t-4 border-[#ff7a00] rounded-t-[50%] opacity-70 shadow-[0_-8px_24px_rgba(255,122,0,0.35)]"></div>
-          <p className="text-[10px] text-slate-500 tracking-[0.4em] uppercase mt-3">Screen</p>
-        </div>
+                {/* Rows inside this Tier */}
+                <div className="flex flex-col gap-2.5 pt-1">
+                  {tier.rows.map((row) => (
+                    <div key={row} className="flex items-center justify-between gap-3">
+                      {/* Left Row Label */}
+                      <span className="w-5 text-left text-xs font-bold text-slate-500 select-none">
+                        {row}
+                      </span>
 
-        {/* Seats */}
-        <div className="flex flex-col items-center gap-3 md:gap-4">
-          {rows.map((row) => (
-            <div key={row} className="flex items-center gap-3 md:gap-5">
-              {/* Row Alphabet Label */}
-              <span className="w-6 text-center text-xs md:text-sm font-black text-[#ff7a00] uppercase select-none">
-                {row}
-              </span>
+                      {/* Seat Blocks Separated by Aisles */}
+                      <div className="flex items-center justify-center gap-5 sm:gap-8">
+                        {tier.blocks.map((block, blockIdx) => (
+                          <div key={blockIdx} className="flex items-center gap-1.5 sm:gap-2">
+                            {block.map((col) => {
+                              const seatId = `${row}${col}`;
+                              const isBooked = bookedSeats.includes(seatId);
+                              const isSelected = selectedSeats.includes(seatId);
 
-              <div className="flex gap-2.5 md:gap-4">
-                {cols.map((col) => {
-                  const seatId = `${row}${col}`;
-                  const isBooked = bookedSeats.includes(seatId);
-                  const isSelected = selectedSeats.includes(seatId);
+                              let seatStyle =
+                                'bg-[#1a1a26] text-slate-200 border border-white/15 hover:border-[#ff3366] hover:text-white cursor-pointer hover:-translate-y-0.5';
+                              if (isBooked) {
+                                seatStyle =
+                                  'bg-white/[0.03] text-slate-600 border border-white/5 cursor-not-allowed';
+                              } else if (isSelected) {
+                                seatStyle =
+                                  'bg-[#ff3366] text-white border border-[#ff3366] shadow-[0_0_16px_rgba(255,51,102,0.65)] scale-105 cursor-pointer';
+                              }
 
-                  let seatClass =
-                    'bg-[#1a1a26] text-slate-400 border border-white/10 hover:border-[#ff3366] hover:text-white cursor-pointer';
-                  if (isBooked) {
-                    seatClass =
-                      'bg-[#0a0a0f] text-slate-700 border border-white/5 cursor-not-allowed opacity-40';
-                  } else if (isSelected) {
-                    seatClass =
-                      'bg-[#ff3366] text-white border border-[#ff3366] shadow-[0_0_15px_rgba(255,51,102,0.5)]';
-                  }
+                              return (
+                                <button
+                                  key={seatId}
+                                  type="button"
+                                  disabled={isBooked}
+                                  onClick={() => handleSeatClick(seatId)}
+                                  onMouseEnter={(event) => showSeatPreview(seatId, event)}
+                                  onMouseLeave={() => setSeatPreview(null)}
+                                  onFocus={(event) => showSeatPreview(seatId, event)}
+                                  onBlur={() => setSeatPreview(null)}
+                                  title={`${seatId} • ${tier.name} (₹${tier.price})`}
+                                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-xs font-bold transition-all duration-150 ${seatStyle}`}
+                                >
+                                  {col}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
 
-                  return (
-                    <button
-                      key={seatId}
-                      type="button"
-                      disabled={isBooked}
-                      onClick={() => handleSeatClick(seatId)}
-                      className={`w-9 h-9 md:w-11 md:h-11 rounded-t-xl rounded-b-md flex items-center justify-center text-xs font-black transition-colors duration-100 select-none ${seatClass}`}
-                    >
-                      {seatId}
-                    </button>
-                  );
-                })}
+                      {/* Right Row Label */}
+                      <span className="w-5 text-right text-xs font-bold text-slate-500 select-none">
+                        {row}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
-
-              {/* Balancing spacer so the seat grid stays centered under the screen */}
-              <span className="w-6" aria-hidden="true"></span>
-            </div>
-          ))}
-        </div>
-
-        {/* Legend */}
-        <div className="flex gap-6 mt-10 pt-6 border-t border-white/10 text-xs text-slate-400">
-          <div className="flex items-center gap-2">
-            <span className="w-4 h-4 rounded-t bg-[#1a1a26] border border-white/15 inline-block"></span>
-            Available
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="w-4 h-4 rounded-t bg-[#ff3366] inline-block"></span>
-            Selected
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="w-4 h-4 rounded-t bg-[#0a0a0f] border border-white/5 opacity-40 inline-block"></span>
-            Booked
+            ))}
           </div>
         </div>
       </div>
 
-      {/* Floating Mini Popup: Screen View From Selected Seat */}
-      {previewSeat && (() => {
-        const view = getSeatPerspective(previewSeat);
-        if (!view) return null;
+      {/* Fixed CinePulse Checkout Bar with Molten Slide Button */}
+      <div className="fixed bottom-0 left-0 w-full bg-[#12121a]/95 backdrop-blur-xl border-t border-white/10 py-4 px-4 md:px-16 flex flex-wrap justify-between items-center gap-4 z-40 shadow-[0_-10px_40px_rgba(0,0,0,0.8)]">
+        <div>
+          <p className="text-[10px] text-slate-400 uppercase tracking-widest">
+            Selected Seats ({selectedSeats.length})
+          </p>
+          <p className="text-base sm:text-lg font-black text-white tracking-wide">
+            {selectedSeats.length > 0 ? selectedSeats.join(', ') : 'None'}
+          </p>
+        </div>
 
-        return (
-          <div className="fixed bottom-24 right-4 md:right-8 z-50 w-72 md:w-80 bg-[#12121a]/95 backdrop-blur-xl border border-white/15 rounded-2xl p-4 shadow-[0_12px_40px_rgba(0,0,0,0.85)]">
-            {/* Popup Header */}
-            <div className="flex items-center justify-between mb-2.5">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded bg-[#ff3366] text-white text-xs font-black tracking-wider">
-                  {previewSeat}
+        <div className="flex items-center gap-5 sm:gap-8 ml-auto">
+          <div className="text-right">
+            <p className="text-[10px] text-slate-400 uppercase tracking-widest">Total Payable</p>
+            <p className="text-xl sm:text-2xl font-black text-[#ff7a00]">₹{totalAmount}</p>
+          </div>
+
+          <button
+            type="button"
+            disabled={selectedSeats.length === 0}
+            onClick={handleCheckout}
+            className={`px-7 py-3.5 rounded-xl text-xs sm:text-sm font-black uppercase tracking-widest transition-all ${
+              selectedSeats.length === 0
+                ? 'bg-white/5 border border-white/10 text-slate-500 cursor-not-allowed'
+                : 'bg-gradient-to-r from-[#ff3366] to-[#ff7a00] text-white shadow-[0_0_24px_rgba(255,51,102,0.4)] hover:opacity-95 hover:scale-[1.02] cursor-pointer'
+            }`}
+          >
+            {selectedSeats.length > 0 ? `Proceed to Pay • ₹${totalAmount}` : 'Select Seats'}
+          </button>
+        </div>
+      </div>
+
+      {/* Demo QR Payment Modal */}
+      {showPaymentModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-[#12121a] border border-white/15 rounded-3xl max-w-md w-full p-6 md:p-8 shadow-[0_20px_60px_rgba(0,0,0,0.9)] text-white relative">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-[0.25em] text-[#ff7a00]">
+                  Demo Checkout
                 </span>
-                <span className="text-[11px] font-bold uppercase tracking-widest text-slate-300">
-                  Seat View
-                </span>
+                <h2 className="text-xl font-black uppercase tracking-wider mt-0.5">
+                  Scan QR to Pay
+                </h2>
               </div>
               <button
                 type="button"
-                onClick={() => setPreviewSeat(null)}
-                className="text-slate-400 hover:text-white text-xs font-bold px-1.5 py-0.5 rounded hover:bg-white/10 transition-colors"
-                title="Close preview"
+                disabled={isProcessingPayment}
+                onClick={() => {
+                  setShowPaymentModal(false);
+                  setSlideResetCount((c) => c + 1);
+                }}
+                className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            {/* Simulated Auditorium Viewport */}
-            <div
-              className="relative h-36 w-full rounded-xl bg-gradient-to-b from-[#07070b] via-[#0e0e16] to-[#161622] border border-white/10 overflow-hidden flex flex-col items-center justify-center"
-              style={{ perspective: '420px' }}
-            >
-              {/* Ambient Screen Glow */}
-              <div className="absolute inset-x-6 top-3 h-20 bg-[#ff7a00]/15 blur-xl rounded-full pointer-events-none"></div>
+            <div className="bg-[#0a0a0f] border border-white/10 rounded-2xl p-4 mb-5 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-sm font-black uppercase tracking-wide text-white truncate">
+                  {movie?.title || 'Movie Ticket'}
+                </p>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {showtime} • Seats:{' '}
+                  <span className="text-[#ff3366] font-bold">{selectedSeats.join(', ')}</span>
+                </p>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="text-[10px] text-slate-500 uppercase tracking-widest">Payable</p>
+                <p className="text-2xl font-black text-[#ff7a00]">₹{totalAmount}</p>
+              </div>
+            </div>
 
-              {/* Curved Cinema Screen From Seat Perspective */}
-              <div
-                className="w-44 h-24 rounded-md border-t-2 border-[#ff7a00] bg-[#1a1a26] shadow-[0_0_25px_rgba(255,122,0,0.35)] overflow-hidden relative transition-transform duration-300"
-                style={{
-                  transform: `translateX(${view.translateX}px) rotateX(${view.rotateX}deg) rotateY(${view.rotateY}deg) scale(${view.scale})`,
+            <div className="flex flex-col items-center mb-6">
+              <div className="relative w-48 h-48 bg-white p-3.5 rounded-2xl shadow-[0_0_30px_rgba(255,51,102,0.25)]">
+                {renderDemoQrMatrix(`${movieId}-${showtime}-${selectedSeats.join(',')}-${totalAmount}`)}
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span className="px-2 py-0.5 rounded bg-[#12121a] text-[#ff3366] text-[10px] font-black tracking-widest border border-white/20 shadow">
+                    PAY
+                  </span>
+                </div>
+              </div>
+              <p className="text-xs font-mono text-slate-400 mt-3">
+                UPI ID: <span className="text-white font-bold">cinepulse.demo@upi</span>
+              </p>
+              <p className="text-[10px] uppercase tracking-widest text-slate-500 mt-1">
+                GPay • PhonePe • Paytm • BHIM (Demo Mode)
+              </p>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                disabled={isProcessingPayment}
+                onClick={() => {
+                  setShowPaymentModal(false);
+                  setSlideResetCount((c) => c + 1);
                 }}
+                className="flex-1 py-3 rounded-xl border border-white/15 text-xs font-bold uppercase tracking-widest text-slate-300 hover:bg-white/5 transition-colors disabled:opacity-50 cursor-pointer"
               >
-                {movie?.posterUrl ? (
-                  <img
-                    src={movie.posterUrl}
-                    alt={movie.title}
-                    className="w-full h-full object-cover opacity-85"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-[10px] font-bold tracking-widest text-slate-400 uppercase">
-                    {movie?.title || 'SCREEN'}
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-white/10"></div>
-              </div>
-
-              {/* Foreground Seat-Back Silhouettes (More rows visible when sitting further back) */}
-              <div className="absolute bottom-0 inset-x-0 flex justify-center gap-1.5 px-3 pb-1 opacity-70 pointer-events-none">
-                {Array.from({ length: 7 }).map((_, i) => (
-                  <div
-                    key={i}
-                    style={{ height: `${10 + view.rowIndex * 3}px` }}
-                    className="flex-1 bg-[#09090e] border-t border-white/10 rounded-t-md"
-                  ></div>
-                ))}
-              </div>
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isProcessingPayment}
+                onClick={handleConfirmPayment}
+                className="flex-[2] py-3 rounded-xl bg-gradient-to-r from-[#ff3366] to-[#ff7a00] text-white text-xs font-black uppercase tracking-widest shadow-[0_0_20px_rgba(255,51,102,0.4)] hover:opacity-95 transition-opacity disabled:opacity-50 cursor-pointer"
+              >
+                {isProcessingPayment ? 'Verifying Payment...' : `I Have Paid ₹${totalAmount}`}
+              </button>
             </div>
-
-            {/* Viewing Angle & Distance Info */}
-            <div className="mt-2.5 flex items-center justify-between text-[11px]">
-              <span className="text-[#ff7a00] font-bold">{view.distanceLabel}</span>
-              <span className="text-slate-400 font-semibold">{view.angleLabel}</span>
-            </div>
-
-            {/* Quick Switcher if Multiple Seats Are Selected */}
-            {selectedSeats.length > 1 && (
-              <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center gap-1.5 flex-wrap">
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider mr-1">
-                  Compare:
-                </span>
-                {selectedSeats.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setPreviewSeat(s)}
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded transition-colors ${
-                      previewSeat === s
-                        ? 'bg-[#ff3366] text-white'
-                        : 'bg-white/5 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
-        );
-      })()}
-
-      {/* Fixed Checkout Footer */}
-      <div className="fixed bottom-0 left-0 w-full bg-[#12121a]/95 border-t border-white/10 py-4 px-6 md:px-16 flex justify-between items-center z-40">
-        <div>
-          <p className="text-[10px] text-slate-400 uppercase tracking-widest">Selected Seats</p>
-          <p className="text-base md:text-lg font-bold text-white">
-            {selectedSeats.length > 0 ? selectedSeats.join(', ') : 'None'}
-          </p>
         </div>
-
-        <div className="flex items-center gap-6">
-          <div className="text-right">
-            <p className="text-[10px] text-slate-400 uppercase tracking-widest">Total</p>
-            <p className="text-xl md:text-2xl font-black text-[#ff7a00]">
-              ₹{selectedSeats.length * ticketPrice}
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={selectedSeats.length === 0 || isCheckingOut}
-            onClick={handleCheckout}
-            className="bg-gradient-to-r from-[#ff3366] to-[#ff7a00] px-6 md:px-8 py-3 rounded-lg text-xs md:text-sm uppercase tracking-widest font-bold hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {isCheckingOut ? 'Booking...' : 'Proceed to Checkout'}
-          </button>
-        </div>
-      </div>
+      )}
+      <SeatViewPreview preview={seatPreview} />
     </div>
   );
 }
