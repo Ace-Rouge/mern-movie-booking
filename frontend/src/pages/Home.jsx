@@ -131,25 +131,27 @@ export default function Home() {
               key={movie._id}
               className="group relative cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-[#12121a] shadow-xl transition-all duration-300 hover:-translate-y-1.5 hover:border-[#ff3366]/40 hover:shadow-[#ff3366]/10"
             >
-              <div className="relative aspect-[2/3] overflow-hidden bg-[#0a0a0f]">
+              <Link
+                to={`/movie/${movie._id}`}
+                aria-label={`View ${movie.title}`}
+                className="relative block aspect-[2/3] touch-manipulation select-none overflow-hidden bg-[#0a0a0f]"
+              >
                 <img
                   src={resolveMediaUrl(movie.posterUrl)}
                   alt={movie.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  draggable="false"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
                 />
 
-                <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[#0a0a0f] via-[#0a0a0f]/80 to-transparent p-2.5 opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:p-5">
+                <div className="pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[#0a0a0f] via-[#0a0a0f]/80 to-transparent p-2.5 opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:p-5">
                   <p className="mb-3 text-xs text-slate-300 line-clamp-4 sm:mb-4 sm:text-sm">
                     {movie.description}
                   </p>
-                  <Link
-                    to={`/movie/${movie._id}`}
-                    className="w-full rounded-lg bg-gradient-to-r from-[#ff3366] to-[#ff7a00] py-2.5 text-center text-xs font-black tracking-wide text-white shadow-lg transition hover:brightness-110 sm:py-3 sm:text-sm"
-                  >
+                  <span className="w-full rounded-lg bg-gradient-to-r from-[#ff3366] to-[#ff7a00] py-2.5 text-center text-xs font-black tracking-wide text-white shadow-lg sm:py-3 sm:text-sm">
                     Get Tickets
-                  </Link>
+                  </span>
                 </div>
-              </div>
+              </Link>
 
               <div className="p-3 sm:p-5">
                 <h3 className="mb-1 truncate text-sm font-black tracking-wide text-white sm:text-lg">
