@@ -185,9 +185,9 @@ const handleInterestToggle = async () => {
         <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0f] via-[#0a0a0f]/85 to-[#0a0a0f]/60 pointer-events-none" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0f] via-transparent to-[#0a0a0f]/70 pointer-events-none" />
 
-        <div className="relative z-10 max-w-6xl mx-auto px-4 md:px-10 pt-24 pb-12 flex flex-col md:flex-row items-center md:items-end gap-8 md:gap-12">
+        <div className="relative z-10 max-w-6xl mx-auto px-4 md:px-10 pt-12 pb-8 flex flex-col md:flex-row items-center md:items-end gap-6 sm:gap-8 md:gap-12 sm:pt-24 sm:pb-12">
           {/* Framed Movie Poster */}
-          <div className="relative w-56 sm:w-64 shrink-0 group">
+          <div className="relative w-44 sm:w-56 md:w-64 shrink-0 group">
             <div className="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-[#ff3366] to-[#ff7a00] opacity-40 blur-md group-hover:opacity-70 transition-opacity" />
             <div className="relative rounded-2xl overflow-hidden border border-white/15 bg-[#12121a] shadow-2xl">
               <img
@@ -219,7 +219,7 @@ const handleInterestToggle = async () => {
               </span>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight text-white mb-5 drop-shadow">
+            <h1 className="text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight text-white mb-4 sm:mb-5 drop-shadow">
               {movie.title}
             </h1>
 
@@ -249,7 +249,7 @@ const handleInterestToggle = async () => {
               <button
                 type="button"
                 onClick={scrollToShowtimes}
-                className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-[#ff3366] to-[#ff7a00] text-white text-xs font-black uppercase tracking-[0.2em] shadow-[0_0_25px_rgba(255,51,102,0.45)] hover:scale-[1.03] transition-transform cursor-pointer"
+                className="px-4 py-3 rounded-xl bg-gradient-to-r from-[#ff3366] to-[#ff7a00] text-[10px] sm:text-xs font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] shadow-[0_0_25px_rgba(255,51,102,0.45)] hover:scale-[1.03] transition-transform cursor-pointer sm:px-8 sm:py-3.5"
               >
                 Book Tickets • ₹{movie.price || 150}
               </button>
@@ -257,7 +257,7 @@ const handleInterestToggle = async () => {
               <button
                 type="button"
                 onClick={handleInterestToggle}
-                className={`px-5 py-3.5 rounded-xl border text-xs font-bold uppercase tracking-widest flex items-center gap-2 transition-all cursor-pointer ${
+                className={`px-4 py-3 rounded-xl border text-[10px] sm:text-xs font-bold uppercase tracking-widest flex items-center gap-2 transition-all cursor-pointer sm:px-5 sm:py-3.5 ${
                   isInterested
                     ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
                     : 'bg-[#12121a]/80 border-white/15 text-slate-200 hover:border-white/30'
@@ -272,9 +272,9 @@ const handleInterestToggle = async () => {
       </div>
 
       {/* MAIN CONTENT CONTAINER */}
-      <div className="max-w-6xl mx-auto px-4 md:px-10 mt-10 flex flex-col gap-12">
+      <div className="max-w-6xl mx-auto px-4 md:px-10 mt-8 sm:mt-10 flex flex-col gap-8 sm:gap-12">
         {/* 2. ABOUT THE MOVIE */}
-        <section className="bg-[#12121a] border border-white/10 rounded-2xl p-6 md:p-8 shadow-xl relative overflow-hidden">
+        <section className="bg-[#12121a] border border-white/10 rounded-2xl p-4 sm:p-6 md:p-8 shadow-xl relative overflow-hidden">
           <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-[#ff3366] to-[#ff7a00]" />
           <h2 className="text-lg font-black uppercase tracking-[0.2em] text-white mb-3">
             About the Movie
@@ -287,7 +287,7 @@ const handleInterestToggle = async () => {
         {/* 3. SHOWTIMES & SCREEN SELECTION */}
         <section
           ref={showtimesRef}
-          className="bg-[#12121a] border border-white/10 rounded-2xl p-6 md:p-8 shadow-xl"
+          className="bg-[#12121a] border border-white/10 rounded-2xl p-4 sm:p-6 md:p-8 shadow-xl"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5 mb-6">
             <div>
@@ -308,7 +308,7 @@ const handleInterestToggle = async () => {
                     key={date || `day-${idx}`}
                     type="button"
                     onClick={() => setSelectedDateIdx(idx)}
-                    className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider border transition-all cursor-pointer ${
+                    className={`px-3 py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider border transition-all cursor-pointer sm:px-4 ${
                       selectedDateIdx === idx
                         ? 'bg-[#ff3366] border-[#ff3366] text-white shadow-[0_0_15px_rgba(255,51,102,0.4)]'
                         : 'bg-[#0a0a0f] border-white/10 text-slate-400 hover:text-white'
@@ -346,7 +346,7 @@ const handleInterestToggle = async () => {
                             )}&screen=${encodeURIComponent(slot.screen || 'Screen 1')}`
                           )
                         }
-                        className="group px-6 py-3 rounded-xl bg-[#0a0a0f] border border-emerald-500/40 hover:border-[#ff3366] hover:bg-[#ff3366]/10 transition-all text-left cursor-pointer"
+                        className="group px-4 py-3 rounded-xl bg-[#0a0a0f] border border-emerald-500/40 hover:border-[#ff3366] hover:bg-[#ff3366]/10 transition-all text-left cursor-pointer sm:px-6"
                       >
                         <p className="text-sm font-black text-emerald-400 group-hover:text-white tracking-wider">
                           {time}

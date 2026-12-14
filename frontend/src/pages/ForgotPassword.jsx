@@ -16,11 +16,21 @@ export default function ForgotPassword() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await axios.post(`${API_BASE_URL}/api/auth/forgot-password`, { email });
-      toast.success(res.data.message || 'OTP sent to your email!');
+      const res = await axios.post(
+        `${API_BASE_URL}/api/auth/forgot-password`,
+        { email: email.trim() },
+        { timeout: 60000 }
+      );
+      toast.success(res.data?.message || 'OTP sent to your email!');
       setStep(2);
     } catch (error) {
-      toast.error(error.response?.data?.message || error.response?.data?.error || 'Failed to send OTP.');
+      const errMsg =
+        error.code === 'ECONNABORTED'
+          ? 'Server took too long to wake up. Please try again.'
+          : error.response?.data?.message ||
+            error.response?.data?.error ||
+            'Failed to send OTP. Please try again.';
+      toast.error(errMsg);
     } finally {
       setLoading(false);
     }
@@ -30,15 +40,25 @@ export default function ForgotPassword() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await axios.post(`${API_BASE_URL}/api/auth/reset-password`, {
-        email,
-        otp,
-        newPassword,
-      });
-      toast.success(res.data.message || 'Password reset successful!');
+      const res = await axios.post(
+        `${API_BASE_URL}/api/auth/reset-password`,
+        {
+          email: email.trim(),
+          otp: otp.trim(),
+          newPassword,
+        },
+        { timeout: 60000 }
+      );
+      toast.success(res.data?.message || 'Password reset successful!');
       navigate('/login');
     } catch (error) {
-      toast.error(error.response?.data?.message || error.response?.data?.error || 'Invalid or expired OTP.');
+      const errMsg =
+        error.code === 'ECONNABORTED'
+          ? 'Server took too long to respond. Please try again.'
+          : error.response?.data?.message ||
+            error.response?.data?.error ||
+            'Invalid or expired OTP.';
+      toast.error(errMsg);
     } finally {
       setLoading(false);
     }
@@ -81,7 +101,7 @@ export default function ForgotPassword() {
             </button>
           </form>
         ) : (
-         <form onSubmit={handleResetPassword} autoComplete="off" className="flex flex-col gap-5">
+          <form onSubmit={handleResetPassword} autoComplete="off" className="flex flex-col gap-5">
             <div>
               <label className="block text-[10px] text-slate-400 uppercase tracking-widest mb-2">
                 6-Digit OTP
@@ -97,7 +117,7 @@ export default function ForgotPassword() {
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}
                 required
-                placeholder="14823"
+                placeholder="148239"
                 className="w-full bg-[#0a0a0f] border border-white/10 rounded-lg px-4 py-3 text-white tracking-[0.3em] font-mono focus:outline-none focus:border-[#ff3366]"
               />
             </div>

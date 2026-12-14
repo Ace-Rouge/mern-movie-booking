@@ -90,21 +90,21 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="sticky top-0 z-40 bg-[#0d111a]/95 backdrop-blur-md border-b border-white/10 px-6 md:px-12 py-4 text-white flex justify-between items-center shadow-lg">
+    <nav className="sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-white/10 bg-[#0d111a]/95 px-3 py-3 text-white shadow-lg backdrop-blur-md sm:px-6 sm:py-4 md:px-12">
       {/* Brand Logo */}
       <Link
         to="/"
-        className="flex items-center gap-2.5 text-xl md:text-2xl font-black tracking-wide text-[#ff3366]"
+        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-base font-black tracking-wide text-[#ff3366] sm:gap-2.5 sm:text-xl md:text-2xl"
       >
         <span>🎟️</span>
         <span>CinePulse</span>
       </Link>
 
       {/* Navigation Links */}
-      <div className="flex items-center gap-6 md:gap-8">
+      <div className="flex items-center gap-2 whitespace-nowrap sm:gap-5 md:gap-8">
         <Link
           to="/"
-          className="hover:text-[#ff3366] transition-colors uppercase tracking-widest text-xs font-bold"
+          className="text-[9px] font-bold uppercase tracking-[0.08em] transition-colors hover:text-[#ff3366] sm:text-xs sm:tracking-widest"
         >
           Home
         </Link>
@@ -115,7 +115,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => setDropdownOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 text-[#ff7a00] hover:text-white transition-colors uppercase tracking-widest text-xs font-black cursor-pointer"
+              className="flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.08em] text-[#ff7a00] transition-colors hover:text-white sm:gap-1.5 sm:text-xs sm:tracking-widest"
             >
               <span>Admin</span>
               <span className="text-[10px]">{dropdownOpen ? '▴' : '▾'}</span>
@@ -154,20 +154,20 @@ export default function Navbar() {
           <>
             <Link
               to="/wishlist"
-              className="hover:text-[#ff3366] transition-colors uppercase tracking-widest text-xs font-bold"
+              className="text-[9px] font-bold uppercase tracking-[0.08em] transition-colors hover:text-[#ff3366] sm:text-xs sm:tracking-widest"
             >
               Wishlist
             </Link>
             <Link
               to="/my-tickets"
-              className="hover:text-[#ff7a00] transition-colors uppercase tracking-widest text-xs font-bold"
+              className="text-[9px] font-bold uppercase tracking-[0.08em] transition-colors hover:text-[#ff7a00] sm:text-xs sm:tracking-widest"
             >
               My Tickets
             </Link>
             <button
               type="button"
               onClick={handleLogout}
-              className="bg-transparent border border-[#ff3366] text-[#ff3366] px-4 py-2 rounded hover:bg-[#ff3366] hover:text-white transition-colors text-xs font-bold uppercase tracking-widest cursor-pointer"
+              className="cursor-pointer whitespace-nowrap rounded border border-[#ff3366] bg-transparent px-2 py-1.5 text-[9px] font-bold uppercase tracking-[0.08em] text-[#ff3366] transition-colors hover:bg-[#ff3366] hover:text-white sm:px-4 sm:py-2 sm:text-xs sm:tracking-widest"
             >
               Logout
             </button>
@@ -176,13 +176,13 @@ export default function Navbar() {
           <>
             <Link
               to="/login"
-              className="hover:text-[#ff3366] transition-colors uppercase tracking-widest text-xs font-bold"
+              className="text-[9px] font-bold uppercase tracking-[0.08em] transition-colors hover:text-[#ff3366] sm:text-xs sm:tracking-widest"
             >
               Login
             </Link>
             <Link
               to="/register"
-              className="bg-gradient-to-r from-[#ff3366] to-[#ff7a00] px-4 py-2 rounded hover:opacity-90 transition-opacity text-xs font-bold uppercase tracking-widest"
+              className="whitespace-nowrap rounded bg-gradient-to-r from-[#ff3366] to-[#ff7a00] px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[0.08em] transition-opacity hover:opacity-90 sm:px-4 sm:py-2 sm:text-xs sm:tracking-widest"
             >
               Sign Up
             </Link>

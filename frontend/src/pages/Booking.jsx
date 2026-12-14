@@ -313,18 +313,18 @@ export default function Booking() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] pt-20 pb-36 px-3 sm:px-6 text-slate-100 flex flex-col items-center">
+    <div className="min-h-screen bg-[#0a0a0f] pt-10 pb-36 px-3 text-slate-100 flex flex-col items-center sm:px-6 sm:pt-20">
       {/* Main CinePulse Auditorium Card */}
-      <div className="w-full max-w-4xl bg-[#12121a] border border-white/10 rounded-3xl p-5 sm:p-8 md:p-10 shadow-2xl">
+      <div className="w-full max-w-4xl bg-[#12121a] border border-white/10 rounded-3xl p-3 sm:p-8 md:p-10 shadow-2xl">
         {/* Top Auditorium Header + Inline Legend */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
           <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-xl sm:text-2xl font-black tracking-wide text-white">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+              <h1 className="text-lg sm:text-2xl font-black tracking-wide text-white">
                 {screen}
               </h1>
               {movie?.title && (
-                <span className="text-[11px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded bg-[#ff3366]/15 border border-[#ff3366]/30 text-[#ff3366]">
+                <span className="max-w-full truncate rounded border border-[#ff3366]/30 bg-[#ff3366]/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-[#ff3366] sm:px-2.5 sm:text-[11px] sm:tracking-widest">
                   {movie.title}
                 </span>
               )}
@@ -344,7 +344,7 @@ export default function Booking() {
             )}
 
             {/* Status Legend */}
-            <div className="flex items-center gap-4 text-xs text-slate-300">
+            <div className="flex items-center gap-3 text-[10px] text-slate-300 sm:gap-4 sm:text-xs">
               <div className="flex items-center gap-1.5">
                 <span className="w-3.5 h-3.5 rounded bg-[#1a1a26] border border-white/25 inline-block" />
                 <span>Available</span>
@@ -362,7 +362,7 @@ export default function Booking() {
         </div>
 
         {/* Curved Screen Arc ("SCREEN THIS WAY") */}
-        <div className="w-full max-w-xl mx-auto mt-8 mb-10 flex flex-col items-center">
+        <div className="w-full max-w-xl mx-auto mt-6 mb-7 flex flex-col items-center sm:mt-8 sm:mb-10">
           <div className="w-full h-5 border-t-2 border-[#ff7a00]/70 rounded-t-[100%] shadow-[0_-10px_28px_rgba(255,122,0,0.22)]" />
           <p className="text-[10px] font-bold text-slate-400 tracking-[0.35em] uppercase -mt-1">
             Screen This Way
@@ -370,8 +370,8 @@ export default function Booking() {
         </div>
 
         {/* Tiered Seating Arrangement */}
-        <div className="w-full overflow-x-auto pb-2">
-          <div className="min-w-[540px] flex flex-col gap-7">
+        <div className="w-full overflow-x-auto overscroll-x-contain pb-2">
+          <div className="min-w-[460px] flex flex-col gap-6 sm:min-w-[540px] sm:gap-7">
             {seatTiers.map((tier) => (
               <div key={tier.name} className="flex flex-col gap-2.5">
                 {/* Tier Header & Per-Ticket Price */}
@@ -387,16 +387,16 @@ export default function Booking() {
                 {/* Rows inside this Tier */}
                 <div className="flex flex-col gap-2.5 pt-1">
                   {tier.rows.map((row) => (
-                    <div key={row} className="flex items-center justify-between gap-3">
+                    <div key={row} className="flex items-center justify-between gap-2 sm:gap-3">
                       {/* Left Row Label */}
                       <span className="w-5 text-left text-xs font-bold text-slate-500 select-none">
                         {row}
                       </span>
 
                       {/* Seat Blocks Separated by Aisles */}
-                      <div className="flex items-center justify-center gap-5 sm:gap-8">
+                      <div className="flex items-center justify-center gap-3 sm:gap-8">
                         {tier.blocks.map((block, blockIdx) => (
-                          <div key={blockIdx} className="flex items-center gap-1.5 sm:gap-2">
+                          <div key={blockIdx} className="flex items-center gap-1 sm:gap-2">
                             {block.map((col) => {
                               const seatId = `${row}${col}`;
                               const isBooked = bookedSeats.includes(seatId);
@@ -423,7 +423,7 @@ export default function Booking() {
                                   onFocus={(event) => showSeatPreview(seatId, event)}
                                   onBlur={() => setSeatPreview(null)}
                                   title={`${seatId} • ${tier.name} (₹${tier.price})`}
-                                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-xs font-bold transition-all duration-150 ${seatStyle}`}
+                                  className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-[10px] sm:text-xs font-bold transition-all duration-150 ${seatStyle}`}
                                 >
                                   {col}
                                 </button>
@@ -447,27 +447,27 @@ export default function Booking() {
       </div>
 
       {/* Fixed CinePulse Checkout Bar with Molten Slide Button */}
-      <div className="fixed bottom-0 left-0 w-full bg-[#12121a]/95 backdrop-blur-xl border-t border-white/10 py-4 px-4 md:px-16 flex flex-wrap justify-between items-center gap-4 z-40 shadow-[0_-10px_40px_rgba(0,0,0,0.8)]">
-        <div>
+      <div className="fixed bottom-0 left-0 z-40 flex w-full flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#12121a]/95 px-3 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_40px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:gap-4 sm:px-4 sm:py-4 md:px-16">
+        <div className="min-w-0 max-w-[40%] sm:max-w-none">
           <p className="text-[10px] text-slate-400 uppercase tracking-widest">
             Selected Seats ({selectedSeats.length})
           </p>
-          <p className="text-base sm:text-lg font-black text-white tracking-wide">
+          <p className="truncate text-sm font-black tracking-wide text-white sm:text-lg">
             {selectedSeats.length > 0 ? selectedSeats.join(', ') : 'None'}
           </p>
         </div>
 
-        <div className="flex items-center gap-5 sm:gap-8 ml-auto">
+        <div className="ml-auto flex items-center gap-2 sm:gap-5 md:gap-8">
           <div className="text-right">
             <p className="text-[10px] text-slate-400 uppercase tracking-widest">Total Payable</p>
-            <p className="text-xl sm:text-2xl font-black text-[#ff7a00]">₹{totalAmount}</p>
+            <p className="text-lg font-black text-[#ff7a00] sm:text-2xl">₹{totalAmount}</p>
           </div>
 
           <button
             type="button"
             disabled={selectedSeats.length === 0}
             onClick={handleCheckout}
-            className={`px-7 py-3.5 rounded-xl text-xs sm:text-sm font-black uppercase tracking-widest transition-all ${
+            className={`whitespace-nowrap rounded-xl px-3 py-3 text-[10px] font-black uppercase tracking-[0.08em] transition-all sm:px-7 sm:py-3.5 sm:text-sm sm:tracking-widest ${
               selectedSeats.length === 0
                 ? 'bg-white/5 border border-white/10 text-slate-500 cursor-not-allowed'
                 : 'bg-gradient-to-r from-[#ff3366] to-[#ff7a00] text-white shadow-[0_0_24px_rgba(255,51,102,0.4)] hover:opacity-95 hover:scale-[1.02] cursor-pointer'

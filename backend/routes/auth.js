@@ -74,7 +74,11 @@ router.post('/login', async (req, res) => {
 // 3. FORGOT PASSWORD (SEND OTP)
 router.post('/forgot-password', async (req, res) => {
   try {
-    const { email } = req.body;
+    const email = (req.body.email || '').trim().toLowerCase();
+    if (!email) {
+      return res.status(400).json({ message: 'Please enter your email address.' });
+    }
+
     const user = await User.findOne({ email });
     if (!user) {
       return res.status(404).json({ message: 'No account found with that email.' });
@@ -85,41 +89,83 @@ router.post('/forgot-password', async (req, res) => {
     user.resetPasswordExpires = Date.now() + 10 * 60 * 1000;
     await user.save();
 
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-    });
-
-    await transporter.sendMail({
-      from: `"CinePulse" <${process.env.EMAIL_USER}>`,
-      to: user.email,
-      subject: 'CinePulse Password Reset OTP',
-      html: `
-        <div style="font-family: sans-serif; background: #0a0a0f; color: #f8fafc; padding: 24px; border-radius: 12px; max-width: 450px;">
-          <h2 style="color: #ff3366; margin-top: 0;">Password Reset Request</h2>
-          <p>Use the 6-digit OTP below to reset your CinePulse password:</p>
-          <div style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #ff7a00; margin: 20px 0;">
-            ${otp}
-          </div>
-          <p style="font-size: 12px; color: #94a3b8;">This code expires in 10 minutes.</p>
+    const htmlContent = `
+      <div style="font-family: sans-serif; background: #0a0a0f; color: #f8fafc; padding: 24px; border-radius: 12px; max-width: 450px;">
+        <h2 style="color: #ff3366; margin-top: 0;">Password Reset Request</h2>
+        <p>Use the 6-digit OTP below to reset your CinePulse password:</p>
+        <div style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #ff7a00; margin: 20px 0;">
+          ${otp}
         </div>
-      `,
-    });
+        <p style="font-size: 12px; color: #94a3b8;">This code expires in 10 minutes.</p>
+      </div>
+    `;
+
+    // Use Brevo HTTPS API (Port 443) when deployed on Render
+    if (process.env.BREVO_API_KEY) {
+      const brevoRes = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': process.env.BREVO_API_KEY.trim(),
+          'content-type': 'application/json',
+          accept: 'application/json',
+        },
+        body: JSON.stringify({
+          sender: {
+            name: 'CinePulse',
+            email: process.env.EMAIL_USER || 'aswinas206@gmail.com',
+          },
+          to: [{ email: user.email, name: user.name || 'CinePulse User' }],
+          subject: 'CinePulse Password Reset OTP',
+          htmlContent,
+          textContent: `Your CinePulse password reset OTP is ${otp}. It expires in 10 minutes.`,
+        }),
+      });
+
+      if (!brevoRes.ok) {
+        const errData = await brevoRes.json().catch(() => ({}));
+        throw new Error(errData.message || `Brevo API error (${brevoRes.status})`);
+      }
+    } else if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+      // Localhost SMTP fallback
+      const transporter = nodemailer.createTransport({
+        host: 'smtp.gmail.com',
+        port: 465,
+        secure: true,
+        auth: {
+          user: process.env.EMAIL_USER,
+          pass: process.env.EMAIL_PASS.replace(/\s+/g, ''),
+        },
+      });
+
+      await transporter.sendMail({
+        from: `"CinePulse" <${process.env.EMAIL_USER}>`,
+        to: user.email,
+        subject: 'CinePulse Password Reset OTP',
+        html: htmlContent,
+      });
+    } else {
+      return res.status(500).json({
+        message: 'Email service not configured. Add BREVO_API_KEY and EMAIL_USER in Render.',
+      });
+    }
 
     res.status(200).json({ message: 'OTP sent to your email!' });
   } catch (error) {
     console.error('Forgot Password Error:', error);
-    res.status(500).json({ message: 'Failed to send OTP email.' });
+    res.status(500).json({ message: error.message || 'Failed to send OTP email.' });
   }
 });
-
 // 4. RESET PASSWORD (VERIFY OTP)
 router.post('/reset-password', async (req, res) => {
   try {
-    const { email, otp, newPassword } = req.body;
+    const email = (req.body.email || '').trim().toLowerCase();
+    const otp = (req.body.otp || '').trim();
+    const { newPassword } = req.body;
+
+    if (!email || !otp || !newPassword) {
+      return res.status(400).json({ message: 'Email, OTP, and new password are required.' });
+    }
+
     const user = await User.findOne({
       email,
       resetPasswordOtp: otp,

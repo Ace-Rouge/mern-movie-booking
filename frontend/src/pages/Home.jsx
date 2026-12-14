@@ -49,7 +49,7 @@ export default function Home() {
   return (
     <div className="bg-[#0a0a0f] min-h-screen text-white pb-16">
       {featuredMovie && (
-        <section className="relative isolate min-h-[560px] overflow-hidden border-b border-white/10 bg-[#0a0a0f] md:min-h-[620px]">
+        <section className="relative isolate min-h-[460px] overflow-hidden border-b border-white/10 bg-[#0a0a0f] sm:min-h-[560px] md:min-h-[620px]">
           <div
             key={featuredMovie._id}
             className="absolute inset-0 -z-20 scale-105 bg-cover bg-center opacity-35 blur-[2px] animate-fade-in"
@@ -58,21 +58,21 @@ export default function Home() {
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0a0a0f] via-[#0a0a0f]/85 to-[#0a0a0f]/45" />
           <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0a0a0f] via-transparent to-[#0a0a0f]/25" />
 
-          <div className="mx-auto grid min-h-[560px] max-w-7xl grid-cols-1 items-center gap-8 px-6 pb-16 pt-12 md:min-h-[620px] md:grid-cols-[minmax(0,1fr)_280px] md:gap-16 md:px-10 md:pb-20">
+          <div className="mx-auto grid min-h-[460px] max-w-7xl grid-cols-1 items-center gap-6 px-4 pb-14 pt-8 sm:min-h-[560px] sm:gap-8 sm:px-6 sm:pt-12 md:min-h-[620px] md:grid-cols-[minmax(0,1fr)_280px] md:gap-16 md:px-10 md:pb-20">
             <div className="relative z-10 text-center md:text-left">
-              <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#ff3366]/40 bg-[#ff3366]/15 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-[#ff7a91] shadow-lg shadow-[#ff3366]/10">
+              <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#ff3366]/40 bg-[#ff3366]/15 px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.16em] text-[#ff7a91] shadow-lg shadow-[#ff3366]/10 sm:mb-5 sm:px-3.5 sm:text-[10px] sm:tracking-[0.2em]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#ff3366]" />
                 Featured Premiere
               </span>
-              <h1 className="mb-5 text-4xl font-black leading-[1.05] tracking-tight text-white drop-shadow-xl sm:text-5xl md:text-6xl lg:text-7xl">
+              <h1 className="mb-4 text-3xl font-black leading-[1.05] tracking-tight text-white drop-shadow-xl sm:mb-5 sm:text-5xl md:text-6xl lg:text-7xl">
                 {featuredMovie.title}
               </h1>
-              <p className="mx-auto mb-8 max-w-2xl text-sm leading-6 text-slate-300 drop-shadow-md sm:text-base md:mx-0 md:text-lg md:leading-7 line-clamp-3">
+              <p className="mx-auto mb-6 max-w-2xl text-xs leading-5 text-slate-300 drop-shadow-md line-clamp-3 sm:mb-8 sm:text-base sm:leading-6 md:mx-0 md:text-lg md:leading-7">
                 {featuredMovie.description}
               </p>
               <Link
                 to={`/movie/${featuredMovie._id}`}
-                className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#ff3366] to-[#ff7a00] px-8 py-3.5 text-sm font-black tracking-wide text-white shadow-lg shadow-[#ff3366]/25 transition hover:-translate-y-0.5 hover:shadow-[#ff3366]/40"
+                className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#ff3366] to-[#ff7a00] px-6 py-3 text-xs font-black tracking-wide text-white shadow-lg shadow-[#ff3366]/25 transition hover:-translate-y-0.5 hover:shadow-[#ff3366]/40 sm:px-8 sm:py-3.5 sm:text-sm"
               >
                 Book Tickets Now
                 <span className="ml-2" aria-hidden="true">
@@ -81,7 +81,7 @@ export default function Home() {
               </Link>
             </div>
 
-            <div className="relative z-10 mx-auto w-40 sm:w-48 md:w-full">
+            <div className="relative z-10 mx-auto w-36 sm:w-48 md:w-full">
               <div className="absolute -inset-2 rounded-[1.4rem] bg-gradient-to-br from-[#ff3366] to-[#ff7a00] opacity-40 blur-xl" />
               <div className="relative overflow-hidden rounded-2xl border border-white/20 bg-[#12121a] p-1.5 shadow-2xl shadow-black/50">
                 <img
@@ -94,7 +94,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-white/10 bg-[#12121a]/80 px-3 py-2 backdrop-blur-md">
+          <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-white/10 bg-[#12121a]/80 px-3 py-2 backdrop-blur-md sm:bottom-5">
             {movies.slice(0, 3).map((movie, index) => (
               <button
                 key={movie._id}
@@ -113,19 +113,19 @@ export default function Home() {
         </section>
       )}
 
-      <div className="mx-auto mt-12 max-w-7xl px-6 md:mt-16 md:px-10">
+      <div className="mx-auto mt-8 max-w-7xl px-4 sm:mt-12 sm:px-6 md:mt-16 md:px-10">
         <div className="flex items-center justify-between mb-8">
           <div className="border-l-4 border-[#ff3366] pl-4">
             <p className="mb-1 text-[10px] font-black uppercase tracking-[0.25em] text-[#ff7a00]">
               Find your next movie
             </p>
-            <h2 className="text-2xl font-black tracking-wide text-white sm:text-3xl">
+            <h2 className="text-xl font-black tracking-wide text-white sm:text-3xl">
               Now Showing
             </h2>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-8 lg:grid-cols-3 xl:grid-cols-4">
           {movies.map((movie) => (
             <div
               key={movie._id}
@@ -138,28 +138,28 @@ export default function Home() {
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                 />
 
-                <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[#0a0a0f] via-[#0a0a0f]/80 to-transparent p-5 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                  <p className="mb-4 text-sm text-slate-300 line-clamp-4">
+                <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[#0a0a0f] via-[#0a0a0f]/80 to-transparent p-2.5 opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:p-5">
+                  <p className="mb-3 text-xs text-slate-300 line-clamp-4 sm:mb-4 sm:text-sm">
                     {movie.description}
                   </p>
                   <Link
                     to={`/movie/${movie._id}`}
-                    className="w-full rounded-lg bg-gradient-to-r from-[#ff3366] to-[#ff7a00] py-3 text-center text-sm font-black tracking-wide text-white shadow-lg transition hover:brightness-110"
+                    className="w-full rounded-lg bg-gradient-to-r from-[#ff3366] to-[#ff7a00] py-2.5 text-center text-xs font-black tracking-wide text-white shadow-lg transition hover:brightness-110 sm:py-3 sm:text-sm"
                   >
                     Get Tickets
                   </Link>
                 </div>
               </div>
 
-              <div className="p-4 sm:p-5">
-                <h3 className="mb-1 truncate text-base font-black tracking-wide text-white sm:text-lg">
+              <div className="p-3 sm:p-5">
+                <h3 className="mb-1 truncate text-sm font-black tracking-wide text-white sm:text-lg">
                   {movie.title}
                 </h3>
-                <div className="mt-3 flex items-center justify-between gap-2 text-xs text-slate-400">
+                <div className="mt-2 flex items-center justify-between gap-1 text-[10px] text-slate-400 sm:mt-3 sm:gap-2 sm:text-xs">
                   <span className="flex items-center font-medium">
                     ⏱ {movie.duration} min
                   </span>
-                  <span className="rounded-md border border-[#ff3366]/25 bg-[#ff3366]/10 px-2 py-1 text-[10px] font-bold tracking-wide text-[#ff7a91]">
+                  <span className="rounded-md border border-[#ff3366]/25 bg-[#ff3366]/10 px-1.5 py-1 text-[9px] font-bold tracking-wide text-[#ff7a91] sm:px-2 sm:text-[10px]">
                     2D / IMAX
                   </span>
                 </div>
