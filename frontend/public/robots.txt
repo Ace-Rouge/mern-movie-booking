@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://mern-movie-booking-o3kl.vercel.app/sitemap.xml
+Sitemap: https://cinepulse-booking.vercel.app
