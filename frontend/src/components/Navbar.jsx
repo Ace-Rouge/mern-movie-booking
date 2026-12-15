@@ -137,6 +137,20 @@ export default function Navbar() {
                 >
                   ✎ Edit Movies
                 </Link>
+                <Link
+                  to="/admin/featured-premiere"
+                  onClick={() => setDropdownOpen(false)}
+                  className="block px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-slate-300 hover:bg-[#ff3366]/15 hover:text-white transition-colors"
+                >
+                  ★ Feature Premiere
+                </Link>
+                <Link
+                  to="/admin/movie-status"
+                  onClick={() => setDropdownOpen(false)}
+                  className="block px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-slate-300 hover:bg-[#ff3366]/15 hover:text-white transition-colors"
+                >
+                  Movie Status
+                </Link>
                 <div className="my-1 border-t border-white/10" />
                 <Link
                   to="/admin/tickets"
@@ -152,18 +166,22 @@ export default function Navbar() {
 
         {token ? (
           <>
-            <Link
-              to="/wishlist"
-              className="text-[9px] font-bold uppercase tracking-[0.08em] transition-colors hover:text-[#ff3366] sm:text-xs sm:tracking-widest"
-            >
-              Wishlist
-            </Link>
-            <Link
-              to="/my-tickets"
-              className="text-[9px] font-bold uppercase tracking-[0.08em] transition-colors hover:text-[#ff7a00] sm:text-xs sm:tracking-widest"
-            >
-              My Tickets
-            </Link>
+            {!isAdmin && (
+              <>
+                <Link
+                  to="/wishlist"
+                  className="text-[9px] font-bold uppercase tracking-[0.08em] transition-colors hover:text-[#ff3366] sm:text-xs sm:tracking-widest"
+                >
+                  Wishlist
+                </Link>
+                <Link
+                  to="/my-tickets"
+                  className="text-[9px] font-bold uppercase tracking-[0.08em] transition-colors hover:text-[#ff7a00] sm:text-xs sm:tracking-widest"
+                >
+                  My Tickets
+                </Link>
+              </>
+            )}
             <button
               type="button"
               onClick={handleLogout}

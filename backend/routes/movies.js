@@ -42,6 +42,8 @@ function normalizeMoviePayload(body) {
 function normalizeMoviePayload(rawData) {
   const data = { ...rawData };
   delete data._id;
+  delete data.isFeaturedPremiere;
+  delete data.premiereOrder;
 
   const schedules = Array.isArray(data.schedules) ? data.schedules : data.schedule;
   if (Array.isArray(schedules)) {
@@ -209,6 +211,63 @@ router.get('/autofill', async (req, res) => {
   } catch (error) {
     console.error('Auto-fill error:', error);
     res.status(500).json({ error: 'Failed to auto-fill movie details.' });
+  }
+});
+
+// PUT /api/movies/featured - Set the ordered list of featured premiere movies
+router.put('/featured', auth, async (req, res) => {
+  try {
+    if (!req.user.isAdmin) {
+      return res.status(403).json({ error: 'Access denied. Admins only.' });
+    }
+
+    const { movieIds } = req.body;
+    if (
+      !Array.isArray(movieIds) ||
+      movieIds.some((id) => typeof id !== 'string' || !Movie.base.Types.ObjectId.isValid(id))
+    ) {
+      return res.status(400).json({ error: 'A valid list of movie IDs is required.' });
+    }
+
+    const uniqueIds = [...new Set(movieIds)];
+    if (uniqueIds.length !== movieIds.length) {
+      return res.status(400).json({ error: 'Movie IDs must not contain duplicates.' });
+    }
+
+    const activeMovies = await Movie.find({
+      _id: { $in: uniqueIds },
+      isActive: { $ne: false },
+    }).select('_id');
+    if (activeMovies.length !== uniqueIds.length) {
+      return res.status(400).json({ error: 'Every selected movie must be active and exist.' });
+    }
+
+    const operations = [
+      {
+        updateMany: {
+          filter: {
+            $or: [{ isFeaturedPremiere: true }, { premiereOrder: { $ne: null } }],
+          },
+          update: {
+            $set: { isFeaturedPremiere: false, premiereOrder: null },
+          },
+        },
+      },
+      ...uniqueIds.map((id, index) => ({
+        updateOne: {
+          filter: { _id: id },
+          update: {
+            $set: { isFeaturedPremiere: true, premiereOrder: index },
+          },
+        },
+      })),
+    ];
+
+    await Movie.bulkWrite(operations);
+    res.status(200).json({ movieIds: uniqueIds });
+  } catch (error) {
+    console.error('Featured premiere update error:', error);
+    res.status(500).json({ error: 'Failed to update featured premieres.' });
   }
 });
 

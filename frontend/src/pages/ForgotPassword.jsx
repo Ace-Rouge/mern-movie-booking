@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { API_BASE_URL } from '../utils/api';
+import { validateEmail } from '../utils/validators';
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
@@ -14,11 +15,18 @@ export default function ForgotPassword() {
 
   const handleSendOtp = async (e) => {
     e.preventDefault();
+
+    const emailCheck = validateEmail(email);
+    if (!emailCheck.valid) {
+      toast.error(emailCheck.error);
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await axios.post(
         `${API_BASE_URL}/api/auth/forgot-password`,
-        { email: email.trim() },
+        { email: emailCheck.value },
         { timeout: 60000 }
       );
       toast.success(res.data?.message || 'OTP sent to your email!');
@@ -38,6 +46,17 @@ export default function ForgotPassword() {
 
   const handleResetPassword = async (e) => {
     e.preventDefault();
+
+    if (!/^\d{6}$/.test(otp.trim())) {
+      toast.error('Please enter a valid 6-digit OTP.');
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      toast.error('Password must be at least 6 characters.');
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await axios.post(
@@ -77,7 +96,7 @@ export default function ForgotPassword() {
         </p>
 
         {step === 1 ? (
-          <form onSubmit={handleSendOtp} className="flex flex-col gap-5">
+          <form onSubmit={handleSendOtp} noValidate className="flex flex-col gap-5">
             <div>
               <label className="block text-[10px] text-slate-400 uppercase tracking-widest mb-2">
                 Email Address
@@ -101,7 +120,7 @@ export default function ForgotPassword() {
             </button>
           </form>
         ) : (
-          <form onSubmit={handleResetPassword} autoComplete="off" className="flex flex-col gap-5">
+          <form onSubmit={handleResetPassword} noValidate autoComplete="off" className="flex flex-col gap-5">
             <div>
               <label className="block text-[10px] text-slate-400 uppercase tracking-widest mb-2">
                 6-Digit OTP

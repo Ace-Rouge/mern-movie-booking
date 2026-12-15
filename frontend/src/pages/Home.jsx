@@ -24,16 +24,21 @@ export default function Home() {
     fetchMovies();
   }, []);
 
-  // Automatically cycle through the first 3 movies every 5 seconds
+  const premiereMovies = movies
+    .filter((movie) => movie.isFeaturedPremiere)
+    .sort((a, b) => a.premiereOrder - b.premiereOrder);
+  const carouselMovies = premiereMovies.length > 0 ? premiereMovies : movies.slice(0, 3);
+  const carouselIndex =
+    carouselMovies.length > 0 ? currentIndex % carouselMovies.length : 0;
+
+  // Automatically cycle through featured movies every 5 seconds
   useEffect(() => {
-    if (movies.length === 0) return;
+    if (carouselMovies.length === 0) return;
     const interval = setInterval(() => {
-      setCurrentIndex(
-        (prevIndex) => (prevIndex + 1) % Math.min(movies.length, 3),
-      );
+      setCurrentIndex((prevIndex) => (prevIndex + 1) % carouselMovies.length);
     }, 5000);
     return () => clearInterval(interval);
-  }, [movies]);
+  }, [carouselMovies.length]);
 
   if (loading) {
     return (
@@ -43,8 +48,7 @@ export default function Home() {
     );
   }
 
-  // Grab the currently active movie from the top 3
-  const featuredMovie = movies.length > 0 ? movies[currentIndex] : null;
+  const featuredMovie = carouselMovies[carouselIndex] || null;
 
   return (
     <div className="bg-[#0a0a0f] min-h-screen text-white pb-16">
@@ -95,7 +99,7 @@ export default function Home() {
           </div>
 
           <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-white/10 bg-[#12121a]/80 px-3 py-2 backdrop-blur-md sm:bottom-5">
-            {movies.slice(0, 3).map((movie, index) => (
+            {carouselMovies.map((movie, index) => (
               <button
                 key={movie._id}
                 type="button"

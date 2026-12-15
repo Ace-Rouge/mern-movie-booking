@@ -27,6 +27,8 @@ const movieSchema = new mongoose.Schema({
   showtimes: { type: [String], default: [] },
   schedule: { type: [scheduleSlotSchema], default: [] },
   isActive: { type: Boolean, default: true },
+  isFeaturedPremiere: { type: Boolean, default: false },
+  premiereOrder: { type: Number, default: null },
   certificate: { type: String, default: 'UA 13+' },
   genre: { type: String, default: 'Action • Sci-Fi • Thriller' },
   languages: { type: [String], default: ['English', 'Hindi'] },

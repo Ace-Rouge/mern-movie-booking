@@ -13,6 +13,8 @@ import EditMovie from './pages/EditMovie';
 import ForgotPassword from './pages/ForgotPassword';
 import AllTickets from './pages/AllTickets';
 import Wishlist from './pages/Wishlist';
+import FeaturePremiere from './pages/FeaturePremiere';
+import MovieStatus from './pages/MovieStatus';
 
 function AdminRoute({ children }) {
   const token = sessionStorage.getItem('token');
@@ -111,6 +113,22 @@ function App() {
             element={
               <AdminRoute>
                 <EditMovie />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/featured-premiere"
+            element={
+              <AdminRoute>
+                <FeaturePremiere />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/movie-status"
+            element={
+              <AdminRoute>
+                <MovieStatus />
               </AdminRoute>
             }
           />

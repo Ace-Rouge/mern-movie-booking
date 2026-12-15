@@ -4,50 +4,82 @@ const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
+const {
+  validateAndSanitizeUsername,
+  validateAndSanitizeEmail,
+} = require('../utils/validators');
 
 const router = express.Router();
 
-// 1. REGISTER
+// 1. REGISTER ROUTE (Sanitizes username & enforces valid email)
 router.post('/register', async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    const existingUser = await User.findOne({ email });
+    const nameCheck = validateAndSanitizeUsername(name);
+    if (!nameCheck.valid) {
+      return res.status(400).json({ message: nameCheck.error });
+    }
+
+    const emailCheck = validateAndSanitizeEmail(email);
+    if (!emailCheck.valid) {
+      return res.status(400).json({ message: emailCheck.error });
+    }
+
+    if (typeof password !== 'string' || password.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters.' });
+    }
+
+    const existingUser = await User.findOne({ email: emailCheck.value });
     if (existingUser) {
-      return res.status(400).json({ message: 'Email already in use' });
+      return res.status(400).json({ message: 'Email is already registered.' });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const newUser = new User({ name, email, password: hashedPassword });
-    await newUser.save();
 
-    res.status(201).json({ message: 'User registered successfully!' });
+    const newUser = new User({
+      name: nameCheck.value,
+      email: emailCheck.value,
+      password: hashedPassword,
+    });
+
+    await newUser.save();
+    res.status(201).json({ message: 'Account created successfully! Please log in.' });
   } catch (error) {
     console.error('Register Error:', error);
-    res.status(500).json({ message: 'Registration failed' });
+    if (error.name === 'ValidationError') {
+      const firstMsg = Object.values(error.errors)[0]?.message || 'Invalid registration data.';
+      return res.status(400).json({ message: firstMsg });
+    }
+    res.status(500).json({ message: 'Registration failed. Please try again.' });
   }
 });
 
-// 2. LOGIN
+// 2. LOGIN ROUTE (Blocks NoSQL object payloads & invalid email syntax)
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // .lean() reads raw Atlas fields directly so manual DB edits are never missed
-    const user = await User.findOne({ email }).lean();
+    const emailCheck = validateAndSanitizeEmail(email);
+    if (!emailCheck.valid) {
+      return res.status(400).json({ message: emailCheck.error });
+    }
+
+    if (typeof password !== 'string' || !password) {
+      return res.status(400).json({ message: 'Password is required.' });
+    }
+
+    const user = await User.findOne({ email: emailCheck.value });
     if (!user) {
-      return res.status(404).json({ message: 'User not found' });
+      return res.status(404).json({ message: 'No account found with that email.' });
     }
 
     const isPasswordCorrect = await bcrypt.compare(password, user.password);
     if (!isPasswordCorrect) {
-      return res.status(400).json({ message: 'Invalid credentials' });
+      return res.status(400).json({ message: 'Invalid email or password.' });
     }
 
-    // True if EITHER isAdmin is true OR role is "admin" in MongoDB
-    const adminStatus = Boolean(
-      user.isAdmin === true || user.role === 'admin' || user.isadmin === true
-    );
+    const adminStatus = Boolean(user.isAdmin === true || user.role === 'admin');
 
     const token = jwt.sign(
       { id: user._id, isAdmin: adminStatus },
@@ -62,24 +94,47 @@ router.post('/login', async (req, res) => {
       user: {
         id: user._id,
         name: user.name,
+        email: user.email,
         role: adminStatus ? 'admin' : 'customer',
+        isAdmin: adminStatus,
       },
     });
   } catch (error) {
     console.error('Login Error:', error);
-    res.status(500).json({ message: 'Login failed' });
+    res.status(500).json({ message: 'Login failed. Please try again.' });
   }
 });
 
-// 3. FORGOT PASSWORD (SEND OTP)
+// 3. LIVE SESSION CHECK (Used by Navbar to verify live Admin role)
+router.get('/me', auth, async (req, res) => {
+  try {
+    const userId = req.user.id || req.user._id;
+    const user = await User.findById(userId).select('-password');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+    const adminStatus = Boolean(user.isAdmin === true || user.role === 'admin');
+    res.status(200).json({
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      isAdmin: adminStatus,
+      role: adminStatus ? 'admin' : 'customer',
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to verify session.' });
+  }
+});
+
+// 4. FORGOT PASSWORD (SEND OTP)
 router.post('/forgot-password', async (req, res) => {
   try {
-    const email = (req.body.email || '').trim().toLowerCase();
-    if (!email) {
-      return res.status(400).json({ message: 'Please enter your email address.' });
+    const emailCheck = validateAndSanitizeEmail(req.body.email);
+    if (!emailCheck.valid) {
+      return res.status(400).json({ message: emailCheck.error });
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: emailCheck.value });
     if (!user) {
       return res.status(404).json({ message: 'No account found with that email.' });
     }
@@ -100,7 +155,6 @@ router.post('/forgot-password', async (req, res) => {
       </div>
     `;
 
-    // Use Brevo HTTPS API (Port 443) when deployed on Render
     if (process.env.BREVO_API_KEY) {
       const brevoRes = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
@@ -126,7 +180,6 @@ router.post('/forgot-password', async (req, res) => {
         throw new Error(errData.message || `Brevo API error (${brevoRes.status})`);
       }
     } else if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
-      // Localhost SMTP fallback
       const transporter = nodemailer.createTransport({
         host: 'smtp.gmail.com',
         port: 465,
@@ -145,7 +198,7 @@ router.post('/forgot-password', async (req, res) => {
       });
     } else {
       return res.status(500).json({
-        message: 'Email service not configured. Add BREVO_API_KEY and EMAIL_USER in Render.',
+        message: 'Email service not configured on the server.',
       });
     }
 
@@ -155,20 +208,28 @@ router.post('/forgot-password', async (req, res) => {
     res.status(500).json({ message: error.message || 'Failed to send OTP email.' });
   }
 });
-// 4. RESET PASSWORD (VERIFY OTP)
+
+// 5. RESET PASSWORD (VERIFY OTP)
 router.post('/reset-password', async (req, res) => {
   try {
-    const email = (req.body.email || '').trim().toLowerCase();
-    const otp = (req.body.otp || '').trim();
-    const { newPassword } = req.body;
+    const emailCheck = validateAndSanitizeEmail(req.body.email);
+    if (!emailCheck.valid) {
+      return res.status(400).json({ message: emailCheck.error });
+    }
 
-    if (!email || !otp || !newPassword) {
-      return res.status(400).json({ message: 'Email, OTP, and new password are required.' });
+    const { otp, newPassword } = req.body;
+    if (typeof newPassword !== 'string' || newPassword.length < 6) {
+      return res.status(400).json({ message: 'New password must be at least 6 characters.' });
+    }
+
+    const cleanOtp = typeof otp === 'string' ? otp.trim() : '';
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      return res.status(400).json({ message: 'OTP must be a 6-digit number.' });
     }
 
     const user = await User.findOne({
-      email,
-      resetPasswordOtp: otp,
+      email: emailCheck.value,
+      resetPasswordOtp: cleanOtp,
       resetPasswordExpires: { $gt: Date.now() },
     });
 
@@ -185,81 +246,6 @@ router.post('/reset-password', async (req, res) => {
   } catch (error) {
     console.error('Reset Password Error:', error);
     res.status(500).json({ message: 'Failed to reset password.' });
-  }
-});
-
-// 5. GET /api/auth/me - Return live user role & admin status for Navbar sync
-router.get('/me', auth, async (req, res) => {
-  try {
-    const userId = req.user.id || req.user._id;
-    const user = await User.findById(userId)
-      .select('name email role isAdmin isadmin')
-      .lean();
-
-    if (!user) {
-      return res.status(404).json({ error: 'User not found.' });
-    }
-
-    const adminStatus = Boolean(
-      user.isAdmin === true || user.role === 'admin' || user.isadmin === true
-    );
-
-    res.status(200).json({
-      id: user._id,
-      name: user.name,
-      email: user.email,
-      isAdmin: adminStatus,
-    });
-  } catch (error) {
-    console.error('Error verifying user session:', error);
-    res.status(500).json({ error: 'Failed to verify user session.' });
-  }
-});
-
-// 6. GET /api/auth/wishlist - Fetch all saved movies for the logged-in user
-router.get('/wishlist', auth, async (req, res) => {
-  try {
-    const userId = req.user.id || req.user._id;
-    const user = await User.findById(userId).populate('wishlist');
-
-    if (!user) {
-      return res.status(404).json({ error: 'User not found.' });
-    }
-
-    // Filter out null entries in case an Admin deleted a saved movie
-    const validWishlist = (user.wishlist || []).filter(Boolean);
-    res.status(200).json(validWishlist);
-  } catch (error) {
-    console.error('Error fetching wishlist:', error);
-    res.status(500).json({ error: 'Failed to load wishlist.' });
-  }
-});
-
-// 7. POST /api/auth/wishlist/:movieId - Atomically add or remove a movie from wishlist
-router.post('/wishlist/:movieId', auth, async (req, res) => {
-  try {
-    const userId = req.user.id || req.user._id;
-    const { movieId } = req.params;
-
-    const user = await User.findById(userId).select('wishlist');
-    if (!user) {
-      return res.status(404).json({ error: 'User not found.' });
-    }
-
-    const alreadySaved = (user.wishlist || []).some(
-      (savedId) => savedId.toString() === movieId.toString()
-    );
-
-    if (alreadySaved) {
-      await User.findByIdAndUpdate(userId, { $pull: { wishlist: movieId } });
-      return res.status(200).json({ isInterested: false });
-    } else {
-      await User.findByIdAndUpdate(userId, { $addToSet: { wishlist: movieId } });
-      return res.status(200).json({ isInterested: true });
-    }
-  } catch (error) {
-    console.error('Error toggling wishlist:', error);
-    res.status(500).json({ error: 'Failed to update wishlist.' });
   }
 });
 

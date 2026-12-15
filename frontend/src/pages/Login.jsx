@@ -3,29 +3,54 @@ import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { API_BASE_URL } from '../utils/api';
+import { validateEmail } from '../utils/validators';
 
 export default function Login() {
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    const emailCheck = validateEmail(formData.email);
+    if (!emailCheck.valid) {
+      setError(emailCheck.error);
+      return;
+    }
+
+    if (!formData.password) {
+      setError('Please enter your password.');
+      return;
+    }
+
+    setLoading(true);
     try {
-      const response = await axios.post(`${API_BASE_URL}/api/auth/login`, formData);
-      sessionStorage.setItem('token', response.data.token);
-      sessionStorage.setItem('isAdmin', response.data.isAdmin ? 'true' : 'false');
+      const response = await axios.post(`${API_BASE_URL}/api/auth/login`, {
+        email: emailCheck.value,
+        password: formData.password,
+      });
+
+      const { token, isAdmin } = response.data;
+      sessionStorage.setItem('token', token);
+      sessionStorage.setItem('isAdmin', String(Boolean(isAdmin)));
+      localStorage.setItem('token', token);
+      localStorage.setItem('isAdmin', String(Boolean(isAdmin)));
+
       toast.success('Welcome back!');
       navigate('/');
     } catch (err) {
       const msg = err.response?.data?.message || 'Login failed';
       setError(msg);
       toast.error(msg);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -36,7 +61,7 @@ export default function Login() {
 
         {error && <p className="text-red-500 mb-4 text-center text-sm">{error}</p>}
 
-        <form onSubmit={handleSubmit} className="flex flex-col space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col space-y-4">
           <input
             type="email"
             name="email"
@@ -64,9 +89,10 @@ export default function Login() {
 
           <button
             type="submit"
-            className="bg-red-600 text-white p-3 rounded font-bold hover:bg-red-700 transition"
+            disabled={loading}
+            className="bg-red-600 text-white p-3 rounded font-bold hover:bg-red-700 transition disabled:opacity-50"
           >
-            Log In
+            {loading ? 'Signing In...' : 'Log In'}
           </button>
         </form>
 

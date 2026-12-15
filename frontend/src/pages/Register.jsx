@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import toast from "react-hot-toast";
 import { API_BASE_URL } from "../utils/api";
+import {
+  sanitizeUsernameInput,
+  validateUsername,
+  validateEmail,
+} from "../utils/validators";
 
 export default function Register() {
   const [formData, setFormData] = useState({
@@ -10,22 +16,60 @@ export default function Register() {
     password: "",
   });
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  const handleNameChange = (e) => {
+    const raw = e.target.value;
+    const sanitized = sanitizeUsernameInput(raw);
+    if (raw !== sanitized) {
+      toast.error("Special symbols are not allowed in names.", {
+        id: "name-char-warn",
+      });
+    }
+    setFormData((prev) => ({ ...prev, name: sanitized }));
+  };
+
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+
+    const nameCheck = validateUsername(formData.name);
+    if (!nameCheck.valid) {
+      setError(nameCheck.error);
+      return;
+    }
+
+    const emailCheck = validateEmail(formData.email);
+    if (!emailCheck.valid) {
+      setError(emailCheck.error);
+      return;
+    }
+
+    if (formData.password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
+
+    setLoading(true);
     try {
-      await axios.post(
-        `${API_BASE_URL}/api/auth/register`,
-        formData,
-      );
+      await axios.post(`${API_BASE_URL}/api/auth/register`, {
+        name: nameCheck.value,
+        email: emailCheck.value,
+        password: formData.password,
+      });
+      toast.success("Account created! Please log in.");
       navigate("/login");
     } catch (err) {
-      setError(err.response?.data?.message || "Registration failed");
+      const msg = err.response?.data?.message || "Registration failed";
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -39,12 +83,14 @@ export default function Register() {
         {/* Displays the error message from the backend if signup fails */}
         {error && <p className="text-red-500 mb-4 text-center">{error}</p>}
 
-        <form onSubmit={handleSubmit} className="flex flex-col space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col space-y-4">
           <input
             type="text"
             name="name"
             placeholder="Full Name"
-            onChange={handleChange}
+            maxLength={40}
+            value={formData.name}
+            onChange={handleNameChange}
             required
             className="p-3 rounded bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-red-500"
           />
@@ -52,6 +98,7 @@ export default function Register() {
             type="email"
             name="email"
             placeholder="Email Address"
+            value={formData.email}
             onChange={handleChange}
             required
             className="p-3 rounded bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-red-500"
@@ -60,15 +107,17 @@ export default function Register() {
             type="password"
             name="password"
             placeholder="Password"
+            value={formData.password}
             onChange={handleChange}
             required
             className="p-3 rounded bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-red-500"
           />
           <button
             type="submit"
-            className="bg-red-600 text-white p-3 rounded font-bold hover:bg-red-700 transition"
+            disabled={loading}
+            className="bg-red-600 text-white p-3 rounded font-bold hover:bg-red-700 transition disabled:opacity-50"
           >
-            Create Account
+            {loading ? "Creating Account..." : "Create Account"}
           </button>
         </form>
 
